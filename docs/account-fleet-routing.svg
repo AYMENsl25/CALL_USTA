@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 1240 1060" font-family="'DejaVu Sans', sans-serif">
+  <style>
+    .lbl{font:700 13px 'DejaVu Sans',sans-serif;fill:#2b2420;text-anchor:middle;}
+    .sub{font:400 9.5px 'DejaVu Sans Mono',monospace;fill:#6b5f52;text-anchor:middle;}
+    .collbl{font:700 11px 'DejaVu Sans Mono',monospace;fill:#6b5f52;text-anchor:middle;letter-spacing:1.5px;}
+    .elabel{font:400 10px 'DejaVu Sans',sans-serif;fill:#6b5f52;text-anchor:middle;}
+    .elabel-accent{font:700 10.5px 'DejaVu Sans',sans-serif;fill:#d6531c;text-anchor:middle;}
+    .elabel-bad{font:400 10px 'DejaVu Sans',sans-serif;fill:#b23a3a;text-anchor:middle;}
+    .node-neutral{fill:#f1ece0;stroke:#ded2b8;stroke-width:1.5;}
+    .node-good{fill:#e3f1ea;stroke:#2f8f6f;stroke-width:1.5;}
+    .node-warn{fill:#f5ecd6;stroke:#a8721c;stroke-width:1.5;}
+    .node-bad{fill:#f6e2df;stroke:#b23a3a;stroke-width:1.5;}
+    .node-gate{fill:#e6ddc9;stroke:#6b5f52;stroke-width:1.5;stroke-dasharray:5 3;}
+    .node-focus{stroke:#d6531c;stroke-width:2.5;}
+    .e-good{stroke:#2f8f6f;stroke-width:2;fill:none;}
+    .e-warn{stroke:#a8721c;stroke-width:2;stroke-dasharray:6 4;fill:none;}
+    .e-bad{stroke:#b23a3a;stroke-width:1.75;stroke-dasharray:5 3;fill:none;}
+    .e-accent{stroke:#d6531c;stroke-width:2.5;fill:none;}
+    .e-accent-dash{stroke:#d6531c;stroke-width:2;stroke-dasharray:7 4;fill:none;}
+    .e-neutral{stroke:#6b5f52;stroke-width:1.75;fill:none;}
+    .mk-good{fill:#2f8f6f;} .mk-warn{fill:#a8721c;} .mk-bad{fill:#b23a3a;}
+    .mk-accent{fill:#d6531c;} .mk-neutral{fill:#6b5f52;}
+    .gatepost{fill:#6b5f52;}
+    .h1{font:700 30px 'DejaVu Sans',sans-serif;fill:#2b2420;}
+    .eyebrow{font:700 11px 'DejaVu Sans Mono',monospace;fill:#d6531c;letter-spacing:2px;}
+    .dek{font:400 13px 'DejaVu Sans',sans-serif;fill:#6b5f52;}
+    .legend-txt{font:400 12px 'DejaVu Sans',sans-serif;fill:#6b5f52;}
+    .cap{font:400 12.5px 'DejaVu Sans',sans-serif;fill:#6b5f52;}
+    .cap b{font-weight:700;fill:#2b2420;}
+  </style>
+
+  <rect x="-20" y="0" width="1240" height="1060" fill="#faf8f3"/>
+
+  <!-- header -->
+  <text class="eyebrow" x="0" y="24">Call Usta · AS-BUILT, SEP 2026</text>
+  <text class="h1" x="0" y="56">Account &amp; Fleet Routing</text>
+  <text class="dek" x="0" y="80">Two doors into the same profiles/fleets tables today — callusta-app signup, and you running SQL by hand.</text>
+
+  <!-- legend -->
+  <g>
+    <line class="e-good" x1="0" y1="112" x2="30" y2="112"/>
+    <text class="legend-txt" x="36" y="116">self-serve, works today</text>
+    <line class="e-warn" x1="230" y1="112" x2="260" y2="112"/>
+    <text class="legend-txt" x="266" y="116">manual — you run SQL</text>
+    <line class="e-bad" x1="440" y1="112" x2="470" y2="112"/>
+    <text class="legend-txt" x="476" y="116">blocked / rejected</text>
+    <line class="e-accent" x1="620" y1="112" x2="650" y2="112"/>
+    <text class="legend-txt" x="656" y="116">the fleet_manager thread</text>
+    <line class="e-neutral" x1="880" y1="112" x2="910" y2="112" stroke-dasharray="5 3"/>
+    <text class="legend-txt" x="916" y="116">database guard trigger</text>
+  </g>
+
+  <!-- ===== diagram (shifted down under the header) ===== -->
+  <g transform="translate(0,150)">
+    <defs>
+      <marker id="ah-good" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto"><polygon class="mk-good" points="0,0 8,3 0,6"/></marker>
+      <marker id="ah-warn" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto"><polygon class="mk-warn" points="0,0 8,3 0,6"/></marker>
+      <marker id="ah-bad" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto"><polygon class="mk-bad" points="0,0 8,3 0,6"/></marker>
+      <marker id="ah-accent" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto"><polygon class="mk-accent" points="0,0 8,3 0,6"/></marker>
+      <marker id="ah-neutral" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto"><polygon class="mk-neutral" points="0,0 8,3 0,6"/></marker>
+    </defs>
+
+    <text class="collbl" x="310" y="26">SELF-SERVE — CALL USTA APP SIGNUP</text>
+    <text class="collbl" x="930" y="26">MANUAL — YOU, IN SUPABASE STUDIO</text>
+
+    <g>
+      <line class="e-good" x1="140" y1="138" x2="140" y2="222" marker-end="url(#ah-good)"/>
+      <line class="e-good" x1="310" y1="138" x2="310" y2="222" marker-end="url(#ah-good)"/>
+      <line class="e-good" x1="480" y1="138" x2="480" y2="222" marker-end="url(#ah-good)"/>
+      <line class="e-bad" x1="380" y1="138" x2="315" y2="322" marker-end="url(#ah-bad)"/>
+      <text class="elabel-bad" x="430" y="185">tries fleet_manager /</text>
+      <text class="elabel-bad" x="430" y="197">support_agent / admin</text>
+
+      <line class="e-warn" x1="760" y1="138" x2="760" y2="222" marker-end="url(#ah-warn)"/>
+      <line class="e-warn" x1="930" y1="138" x2="930" y2="216" marker-end="url(#ah-warn)"/>
+      <line class="e-warn" x1="1100" y1="138" x2="1100" y2="222" marker-end="url(#ah-warn)"/>
+
+      <polyline class="e-accent-dash" points="490,360 620,360 620,250 850,250" marker-end="url(#ah-accent)"/>
+      <text class="elabel-accent" x="620" y="345">the only other door in</text>
+
+      <line class="e-good" x1="140" y1="278" x2="430" y2="430" marker-end="url(#ah-good)"/>
+      <line class="e-good" x1="310" y1="278" x2="500" y2="430" marker-end="url(#ah-good)"/>
+      <line class="e-good" x1="480" y1="278" x2="570" y2="430" marker-end="url(#ah-good)"/>
+      <line class="e-warn" x1="760" y1="278" x2="650" y2="430" marker-end="url(#ah-warn)"/>
+      <line class="e-accent" x1="930" y1="284" x2="720" y2="430" marker-end="url(#ah-accent)"/>
+      <line class="e-warn" x1="1100" y1="278" x2="790" y2="430" marker-end="url(#ah-warn)"/>
+
+      <line class="e-neutral" x1="620" y1="490" x2="620" y2="560" marker-end="url(#ah-neutral)"/>
+      <text class="elabel" x="750" y="528">fleet-sponsored request</text>
+      <text class="elabel" x="750" y="540">needs a role check</text>
+
+      <line class="e-bad" x1="390" y1="620" x2="280" y2="655" marker-end="url(#ah-bad)"/>
+      <line class="e-bad" x1="266" y1="647" x2="282" y2="663"/>
+      <line class="e-bad" x1="266" y1="663" x2="282" y2="647"/>
+      <text class="elabel-bad" x="330" y="682">driver self-advances → rejected</text>
+      <text class="elabel-bad" x="330" y="694">(migration 0015 trigger)</text>
+
+      <line class="e-accent" x1="620" y1="620" x2="620" y2="692" marker-end="url(#ah-accent)"/>
+      <text class="elabel-accent" x="740" y="660">fleet_manager /</text>
+      <text class="elabel-accent" x="740" y="672">support_agent / admin approves</text>
+    </g>
+
+    <g>
+      <rect class="node-neutral" x="140" y="82" width="340" height="56" rx="10"/>
+      <text class="lbl" x="310" y="106">New user</text>
+      <text class="sub" x="310" y="122">opens callusta-app → sign up</text>
+
+      <rect class="node-neutral" x="760" y="82" width="340" height="56" rx="10"/>
+      <text class="lbl" x="930" y="106">You</text>
+      <text class="sub" x="930" y="122">Supabase Studio → SQL editor</text>
+
+      <rect class="node-good" x="65" y="222" width="150" height="56" rx="9"/>
+      <text class="lbl" x="140" y="246">driver</text>
+      <text class="sub" x="140" y="262">profiles.role</text>
+
+      <rect class="node-good" x="235" y="222" width="150" height="56" rx="9"/>
+      <text class="lbl" x="310" y="246">mechanic</text>
+      <text class="sub" x="310" y="262">+ mechanic_profiles</text>
+
+      <rect class="node-good" x="405" y="222" width="150" height="56" rx="9"/>
+      <text class="lbl" x="480" y="246">towing_company</text>
+      <text class="sub" x="480" y="262">+ towing_profiles</text>
+
+      <rect class="node-bad" x="130" y="322" width="360" height="76" rx="9"/>
+      <text class="lbl" x="310" y="346">Checkpoint — role not allowed</text>
+      <text class="sub" x="310" y="362">handle_new_user (0003) blocks</text>
+      <text class="sub" x="310" y="374">fleet_manager / support_agent / admin</text>
+
+      <rect class="node-warn" x="685" y="222" width="150" height="56" rx="9"/>
+      <text class="lbl" x="760" y="246">fleets row</text>
+      <text class="sub" x="760" y="262">insert into fleets</text>
+
+      <rect class="node-warn node-focus" x="855" y="216" width="150" height="68" rx="9"/>
+      <text class="lbl" x="930" y="240">role promoted</text>
+      <text class="sub" x="930" y="255">→ fleet_manager</text>
+      <text class="sub" x="930" y="267">(also support/admin)</text>
+
+      <rect class="node-warn" x="1025" y="222" width="150" height="56" rx="9"/>
+      <text class="lbl" x="1100" y="246">fleet_id set</text>
+      <text class="sub" x="1100" y="262">links driver → fleet</text>
+
+      <rect class="node-neutral" x="390" y="430" width="460" height="60" rx="10"/>
+      <text class="lbl" x="620" y="454">Postgres — profiles &amp; fleets</text>
+      <text class="sub" x="620" y="470">same tables, either door</text>
+
+      <rect class="node-gate" x="390" y="560" width="460" height="60" rx="8"/>
+      <rect class="gatepost" x="404" y="573" width="4" height="34"/>
+      <rect class="gatepost" x="414" y="573" width="4" height="34"/>
+      <text class="lbl" x="640" y="584">Guard — prevent_fleet_gate_bypass</text>
+      <text class="sub" x="640" y="600">migration 0015 · fleet-sponsored jobs only</text>
+
+      <rect class="node-good node-focus" x="460" y="692" width="320" height="56" rx="9"/>
+      <text class="lbl" x="620" y="716">Job advances</text>
+      <text class="sub" x="620" y="732">to its next status</text>
+    </g>
+  </g>
+
+  <!-- caption -->
+  <g>
+    <text class="cap" x="0" y="990">
+      <tspan x="0" dy="0"><tspan font-weight="700" fill="#2b2420">What this shows:</tspan> the green/amber paths both end up writing to the same profiles/fleets tables — driver/mechanic/</tspan>
+      <tspan x="0" dy="17">towing_company get there through the app for free; fleet_manager only gets there through you, by hand, because the</tspan>
+      <tspan x="0" dy="17">signup allowlist (0003) blocks it at the front door. That same role is what the guard (0015) checks before any</tspan>
+      <tspan x="0" dy="17">fleet-sponsored job is allowed to move forward — so every fleet, and every job it sponsors, waits on you running SQL.</tspan>
+    </text>
+  </g>
+</svg>

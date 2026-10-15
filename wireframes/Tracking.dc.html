@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    a{color:var(--accent);text-decoration:none;} a:hover{color:var(--accent-dark);}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px;}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);}
+    .btn-outline{background:var(--paper);color:var(--ink);}
+    .card{background:var(--panel);border:2px solid var(--panel-line);border-radius:18px;padding:16px;}
+    .row{display:flex;align-items:center;gap:10px;}
+    .muted{color:var(--muted);font-size:13px;}
+
+    .map{height:220px;position:relative;background:
+      repeating-linear-gradient(0deg, #eee6d4 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, #eee6d4 0 1px, transparent 1px 28px), #fdfbf6;
+      border-radius:16px;border:2px solid var(--panel-line);overflow:hidden;}
+    .pin{position:absolute;display:flex;flex-direction:column;align-items:center;color:var(--ink);}
+    .pin .dot{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink);background:var(--accent);}
+    .pin.you .dot{background:#2a6df5;}
+    .pin .lbl{font-size:10px;font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:1px 5px;margin-top:3px;white-space:nowrap;}
+    .route{position:absolute;border-top:3px dashed var(--accent-dark);}
+
+    .stepper{display:flex;flex-direction:column;gap:0;}
+    .step{display:flex;gap:12px;}
+    .step .line{width:2px;flex:none;background:var(--panel-line);}
+    .step.done .line, .step.active .line{background:var(--accent);}
+    .step .dot{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--line);background:#fff;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+    .step.done .dot{border-color:var(--accent-dark);background:var(--accent);}
+    .step.active .dot{border-color:var(--ink);background:#fff;box-shadow:0 0 0 4px color-mix(in oklch, var(--accent) 30%, transparent);}
+    .step .txt{padding-bottom:20px;}
+    .step .txt .t{font-weight:700;font-size:14px;}
+    .step:not(.done):not(.active) .txt{color:var(--muted);}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="topbar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <h1>Mike is on the way</h1>
+  </div>
+  <div class="scroll">
+    <div class="map">
+      <div class="route" style="left:60px;top:150px;width:170px;transform:rotate(-18deg);"></div>
+      <div class="pin" style="left:50px;top:145px;"><div class="dot"></div><div class="lbl">Mike</div></div>
+      <div class="pin you" style="left:220px;top:110px;"><div class="dot"></div><div class="lbl">You</div></div>
+    </div>
+
+    <div class="card row" style="justify-content:space-between;">
+      <div>
+        <div style="font-weight:700;font-size:22px;">6 min</div>
+        <div class="muted">ETA &middot; updates live</div>
+      </div>
+      <div class="row" style="gap:8px;">
+        <div class="btn btn-outline" style="width:44px;height:44px;border-radius:12px;padding:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.3 1.8.6 2.7a2 2 0 01-.5 2.1L8 9.7a16 16 0 006 6l1.2-1.2a2 2 0 012.1-.5c.9.3 1.8.5 2.7.6a2 2 0 011.7 2z"/></svg>
+        </div>
+        <div class="btn btn-outline" style="width:44px;height:44px;border-radius:12px;padding:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:-10px;">Your number stays private &mdash; calls route through Call Usta</div>
+
+    <div class="stepper">
+      <div class="step done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div><div class="line" style="height:20px;"></div></div><div class="txt"><div class="t">Request received</div></div></div>
+      <div class="step done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div><div class="line" style="height:20px;"></div></div><div class="txt"><div class="t">Mechanic accepted</div></div></div>
+      <div class="step active"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div><div class="line" style="height:20px;"></div></div><div class="txt"><div class="t">On the way</div></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div><div class="line" style="height:20px;"></div></div><div class="txt"><div class="t">Arrived</div></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div><div class="line" style="height:20px;"></div></div><div class="txt"><div class="t">Repairing</div></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="dot"></div></div><div class="txt"><div class="t">Completed</div></div></div>
+    </div>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

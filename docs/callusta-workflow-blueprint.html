@@ -1,0 +1,287 @@
+<title>Call Usta Workflow Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0d0f16;
+    --panel: #161a25;
+    --panel-border: #2a3040;
+    --canvas: #12151f;
+    --text: #e9e7df;
+    --text-dim: #8b93a3;
+    --text-faint: #5c6474;
+    --accent: #e0a24a;
+    --accent-dim: #a97b3c;
+    --rule: #262c3b;
+
+    --hdr-event: #a3372b;
+    --hdr-function: #2b5f86;
+    --hdr-branch: #b8862f;
+    --hdr-payment: #2f7a5f;
+    --hdr-bad: #7a3030;
+    --wire-exec: #c9c4b6;
+    --wire-branch: #e0a24a;
+    --wire-data: #5fb0c4;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif;
+    line-height: 1.55;
+  }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px; height: 1px;
+    background: var(--accent-dim);
+    display: inline-block;
+  }
+
+  h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 68ch;
+    color: var(--text-dim);
+    font-size: 16px;
+    margin: 0 0 40px;
+  }
+  .lede strong { color: var(--text); font-weight: 600; }
+
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 28px;
+  }
+  .legend-group { display: flex; flex-direction: column; gap: 8px; }
+  .legend-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 2px;
+  }
+  .legend-row {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13px; color: var(--text-dim);
+  }
+  .swatch { width: 13px; height: 13px; border-radius: 3px; flex: none; }
+  .wire-sample { width: 26px; height: 0; border-top: 2px solid; flex: none; }
+  .wire-sample.dashed { border-top-style: dashed; }
+
+  .canvas-frame {
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--canvas);
+    margin-bottom: 12px;
+  }
+  .canvas-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .canvas-scroll svg {
+    display: block;
+    width: 2900px;
+    max-width: none;
+    height: auto;
+  }
+  .scroll-hint {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin: 0 0 44px;
+    letter-spacing: 0.03em;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    padding-top: 28px;
+  }
+  .section-gap { margin-top: 40px; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+  }
+  .note-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .note-card h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .note-card p {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin: 0 0 8px;
+  }
+  .note-card p:last-child { margin-bottom: 0; }
+  .note-card strong { color: var(--text); }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    letter-spacing: 0.02em;
+  }
+
+  a { color: var(--accent); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .canvas-frame { animation: fade-in 0.5s ease-out; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">Call Usta &middot; System Blueprint &middot; v0.1</p>
+  <h1>The Job, End to End</h1>
+  <p class="lede">
+    One node graph, drawn the way a control-flow diagram is drawn, not the way a slide deck is drawn:
+    every screen a driver or mechanic touches is a wired step, every real decision is a branch, and every
+    loop that actually happens in the field &mdash; a mechanic declining, a quote getting rejected, nobody
+    answering the broadcast &mdash; is a wire that folds back on itself instead of a box that pretends the
+    flow only ever goes forward. <strong>Cream wires are the flow of control. Gold wires are the branch
+    taken when the answer is anything other than the default.</strong> Dashed cyan is data quietly feeding
+    a step, not a screen transition.
+  </p>
+
+  <div class="legend">
+    <div class="legend-group">
+      <div class="legend-title">Node kind</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--hdr-event)"></span>Event &mdash; enters or exits the graph</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--hdr-function)"></span>Step &mdash; an action or screen</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--hdr-branch)"></span>Decision &mdash; a real branch, labeled outcomes</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--hdr-payment)"></span>Money moving</div>
+      <div class="legend-row"><span class="swatch" style="background:var(--hdr-bad)"></span>Dead end &mdash; job doesn't continue</div>
+    </div>
+    <div class="legend-group">
+      <div class="legend-title">Wire kind</div>
+      <div class="legend-row"><span class="wire-sample" style="border-color:var(--wire-exec)"></span>Control flow (default path)</div>
+      <div class="legend-row"><span class="wire-sample" style="border-color:var(--wire-branch)"></span>Non-default branch taken</div>
+      <div class="legend-row"><span class="wire-sample dashed" style="border-color:var(--wire-data)"></span>Data feed, no screen change</div>
+      <div class="legend-row"><span class="wire-sample dashed" style="border-color:var(--wire-branch)"></span>Loop back &mdash; retry / renegotiate</div>
+    </div>
+    <div class="legend-group">
+      <div class="legend-title">Reading a node</div>
+      <div class="legend-row">◁ left triangle &mdash; enters this step</div>
+      <div class="legend-row">▷ right triangle &mdash; leaves this step</div>
+      <div class="legend-row">● dot rows &mdash; the fields that step captures or shows</div>
+    </div>
+  </div>
+
+  <div class="canvas-frame">
+    <div class="canvas-scroll">
+      <svg viewBox="20 -63 9340 1164" role="img" aria-label="Call Usta end-to-end workflow rendered as a node graph, from signup through dispatch, on-site mobile-or-shop assessment, quote approval, repair, and payment settlement including card, ComCheck/EFS, and fleet net-terms billing."><defs><marker id="arrow-cream" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#c9c4b6"/></marker><marker id="arrow-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#e0a24a"/></marker><marker id="arrow-cyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#5fb0c4"/></marker><pattern id="dotgrid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#ffffff" fill-opacity="0.05"/></pattern></defs><rect x="20" y="-63" width="9340" height="1164" fill="#12151f"/><rect x="20" y="-63" width="9340" height="1164" fill="url(#dotgrid)"/><rect x="72" y="-9" width="2094" height="842" rx="14" fill="#a3372b" fill-opacity="0.055" stroke="#a3372b" stroke-opacity="0.4" stroke-width="1.5"/><text x="90" y="18" font-family="'IBM Plex Mono', monospace" font-size="14" letter-spacing="2" fill="#a3372b" font-weight="700">ACCOUNT &amp; ONBOARDING</text><rect x="2172" y="431" width="894" height="242" rx="14" fill="#2b5f86" fill-opacity="0.055" stroke="#2b5f86" stroke-opacity="0.4" stroke-width="1.5"/><text x="2190" y="458" font-family="'IBM Plex Mono', monospace" font-size="14" letter-spacing="2" fill="#2b5f86" font-weight="700">ORDER CREATION</text><rect x="3072" y="232" width="2694" height="839" rx="14" fill="#b8862f" fill-opacity="0.055" stroke="#b8862f" stroke-opacity="0.4" stroke-width="1.5"/><text x="3090" y="259" font-family="'IBM Plex Mono', monospace" font-size="14" letter-spacing="2" fill="#b8862f" font-weight="700">DISPATCH, ASSESSMENT &amp; REPAIR — MOBILE OR SHOP</text><rect x="5772" y="51" width="3536" height="790" rx="14" fill="#2f7a5f" fill-opacity="0.055" stroke="#2f7a5f" stroke-opacity="0.4" stroke-width="1.5"/><text x="5790" y="78" font-family="'IBM Plex Mono', monospace" font-size="14" letter-spacing="2" fill="#2f7a5f" font-weight="700">APPROVAL, PAYMENT &amp; CLOSEOUT</text><path d="M 290 552 C 350 552 330 534 390 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 668 560 C 728 560 630 524 690 524" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 668 580 C 728 580 630 52 690 52" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 948 524 C 1008 524 930 534 990 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 1268 560 C 1328 560 1230 534 1290 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 1268 580 C 1429 580 1429 552 1590 552" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 1548 534 C 1608 534 1530 552 1590 552" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 948 52 C 1008 52 930 104 990 104" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 290 772 C 1090 772 1090 544 1890 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 1848 552 C 1908 552 1830 544 1890 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 1248 104 C 2169 104 2169 544 3090 544" fill="none" stroke="#5fb0c4" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#arrow-cyan)" opacity="0.9"/><path d="M 2148 544 C 2208 544 2130 552 2190 552" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 2448 552 C 2508 552 2430 492 2490 492" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 2748 492 C 2808 492 2730 552 2790 552" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 3048 552 C 3108 552 3030 544 3090 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 3348 544 C 3408 544 3330 534 3390 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 3668 560 C 3728 560 3630 544 3690 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 3668 560 C 3728 700 3030 700 3090 544" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 3668 580 C 3807 580 3251 974 3390 974" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 3948 544 C 4008 544 3930 534 3990 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 4248 534 C 4308 534 4230 534 4290 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 4568 560 C 4628 560 4530 293 4590 293" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 4568 580 C 4628 580 4530 754 4590 754" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 4848 293 C 4908 293 4830 332 4890 332" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 4848 754 C 4908 754 4830 772 4890 772" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 5148 772 C 5208 772 5130 733 5190 733" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 5448 733 C 5508 733 5430 772 5490 772" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 5148 332 C 5469 332 5469 534 5790 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 5748 772 C 5808 772 5730 534 5790 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 6068 560 C 6128 560 6030 324 6090 324" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 6068 580 C 6379 580 6379 534 6690 534" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 6348 324 C 6408 324 6330 314 6390 314" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 6668 340 C 6728 340 6630 534 6690 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 6668 360 C 6728 360 6630 112 6690 112" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 6968 560 C 7129 560 7129 534 7290 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 6968 580 C 7028 580 6930 764 6990 764" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 7248 764 C 7328 1010 4510 1010 4590 293" fill="none" stroke="#e0a24a" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arrow-gold)" opacity="0.9"/><path d="M 7548 534 C 7608 534 7530 524 7590 524" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 7868 549 C 7928 549 7830 332 7890 332" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 7868 570 C 7928 570 7830 544 7890 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 7868 591 C 7928 591 7830 764 7890 764" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 8148 332 C 8208 332 8130 534 8190 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 8148 544 C 8208 544 8130 534 8190 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 8148 764 C 8208 764 8130 534 8190 534" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 8448 534 C 8508 534 8430 544 8490 544" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 8748 544 C 8808 544 8730 552 8790 552" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><path d="M 9048 552 C 9108 552 9030 552 9090 552" fill="none" stroke="#c9c4b6" stroke-width="2.0" stroke-linecap="round" marker-end="url(#arrow-cream)" opacity="0.9"/><g><rect x="90" y="537" width="200" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 90 547 A 10 10 0 0 1 100 537 L 280 537 A 10 10 0 0 1 290 547 L 290 567 L 90 567 Z" fill="#a3372b"/><text x="102" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">App Opened</text><polygon points="281,546 293,552 281,558" fill="#eeeadf"/></g><g><rect x="390" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 390 529 A 10 10 0 0 1 400 519 L 658 519 A 10 10 0 0 1 668 529 L 668 549 L 390 549 Z" fill="#b8862f"/><text x="402" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Select Role</text><polygon points="381,528 393,534 381,540" fill="#eeeadf"/><text x="404" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Driver</text><polygon points="665,554 677,560 665,566" fill="#eeeadf"/><text x="404" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Mechanic</text><polygon points="665,574 677,580 665,586" fill="#eeeadf"/></g><g><rect x="690" y="508" width="258" height="103" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 690 518 A 10 10 0 0 1 700 508 L 938 508 A 10 10 0 0 1 948 518 L 948 538 L 690 538 Z" fill="#2b5f86"/><text x="702" y="528" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Driver Sign Up</text><polygon points="681,518 693,524 681,530" fill="#eeeadf"/><circle cx="699" cy="549" r="3" fill="#7d8699"/><text x="709" y="553" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Name / Phone</text><circle cx="699" cy="570" r="3" fill="#7d8699"/><text x="709" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Driver's License → photo</text><circle cx="699" cy="591" r="3" fill="#7d8699"/><text x="709" y="595" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Employment Type</text><polygon points="939,518 951,524 939,530" fill="#eeeadf"/></g><g><rect x="690" y="37" width="258" height="166" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 690 47 A 10 10 0 0 1 700 37 L 938 37 A 10 10 0 0 1 948 47 L 948 67 L 690 67 Z" fill="#2b5f86"/><text x="702" y="57" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Mechanic Sign Up</text><polygon points="681,46 693,52 681,58" fill="#eeeadf"/><circle cx="699" cy="78" r="3" fill="#7d8699"/><text x="709" y="82" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Name / Phone</text><circle cx="699" cy="98" r="3" fill="#7d8699"/><text x="709" y="102" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Categories Offered</text><circle cx="699" cy="120" r="3" fill="#7d8699"/><text x="709" y="124" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Service Radius</text><circle cx="699" cy="140" r="3" fill="#7d8699"/><text x="709" y="144" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">ASE/Trade Cert → photo</text><circle cx="699" cy="162" r="3" fill="#7d8699"/><text x="709" y="166" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Years Experience</text><circle cx="699" cy="182" r="3" fill="#7d8699"/><text x="709" y="186" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Mobile-Capable?</text><polygon points="939,46 951,52 939,58" fill="#eeeadf"/></g><g><rect x="990" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 990 529 A 10 10 0 0 1 1000 519 L 1258 519 A 10 10 0 0 1 1268 529 L 1268 549 L 990 549 Z" fill="#b8862f"/><text x="1002" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Employment Type = Company Driver?</text><polygon points="981,528 993,534 981,540" fill="#eeeadf"/><text x="1004" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes</text><polygon points="1265,554 1277,560 1265,566" fill="#eeeadf"/><text x="1004" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">No</text><polygon points="1265,574 1277,580 1265,586" fill="#eeeadf"/></g><g><rect x="1290" y="519" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 1290 529 A 10 10 0 0 1 1300 519 L 1538 519 A 10 10 0 0 1 1548 529 L 1548 549 L 1290 549 Z" fill="#2b5f86"/><text x="1302" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Link Fleet / Carrier</text><polygon points="1281,528 1293,534 1281,540" fill="#eeeadf"/><circle cx="1299" cy="560" r="3" fill="#7d8699"/><text x="1309" y="564" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Fleet or Carrier Name</text><circle cx="1299" cy="580" r="3" fill="#7d8699"/><text x="1309" y="584" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">MC / DOT #</text><polygon points="1539,528 1551,534 1539,540" fill="#eeeadf"/></g><g><rect x="990" y="90" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 990 100 A 10 10 0 0 1 1000 90 L 1238 90 A 10 10 0 0 1 1248 100 L 1248 120 L 990 120 Z" fill="#2b5f86"/><text x="1002" y="110" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Mechanic Account Created</text><polygon points="981,98 993,104 981,110" fill="#eeeadf"/><circle cx="999" cy="130" r="3" fill="#7d8699"/><text x="1009" y="134" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">→ joins on-duty dispatch pool</text><polygon points="1239,98 1251,104 1239,110" fill="#eeeadf"/></g><g><rect x="1590" y="537" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 1590 547 A 10 10 0 0 1 1600 537 L 1838 537 A 10 10 0 0 1 1848 547 L 1848 567 L 1590 567 Z" fill="#2b5f86"/><text x="1602" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Driver Account Created</text><polygon points="1581,546 1593,552 1581,558" fill="#eeeadf"/><polygon points="1839,546 1851,552 1839,558" fill="#eeeadf"/></g><g><rect x="90" y="757" width="200" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 90 767 A 10 10 0 0 1 100 757 L 280 757 A 10 10 0 0 1 290 767 L 290 787 L 90 787 Z" fill="#a3372b"/><text x="102" y="777" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Log In (Returning User)</text><polygon points="281,766 293,772 281,778" fill="#eeeadf"/></g><g><rect x="1890" y="530" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 1890 540 A 10 10 0 0 1 1900 530 L 2138 530 A 10 10 0 0 1 2148 540 L 2148 560 L 1890 560 Z" fill="#2b5f86"/><text x="1902" y="550" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Home / Dashboard</text><polygon points="1881,538 1893,544 1881,550" fill="#eeeadf"/><circle cx="1899" cy="570" r="3" fill="#7d8699"/><text x="1909" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">role-aware</text><polygon points="2139,538 2151,544 2139,550" fill="#eeeadf"/></g><g><rect x="2190" y="537" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 2190 547 A 10 10 0 0 1 2200 537 L 2438 537 A 10 10 0 0 1 2448 547 L 2448 567 L 2190 567 Z" fill="#2b5f86"/><text x="2202" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Tap: Request Repair</text><polygon points="2181,546 2193,552 2181,558" fill="#eeeadf"/><polygon points="2439,546 2451,552 2439,558" fill="#eeeadf"/></g><g><rect x="2490" y="477" width="258" height="166" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 2490 487 A 10 10 0 0 1 2500 477 L 2738 477 A 10 10 0 0 1 2748 487 L 2748 507 L 2490 507 Z" fill="#2b5f86"/><text x="2502" y="497" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Create Job Request</text><polygon points="2481,486 2493,492 2481,498" fill="#eeeadf"/><circle cx="2499" cy="518" r="3" fill="#5fb0c4"/><text x="2509" y="522" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">GPS Location — auto</text><circle cx="2499" cy="538" r="3" fill="#7d8699"/><text x="2509" y="542" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Problem Category — chips</text><circle cx="2499" cy="560" r="3" fill="#7d8699"/><text x="2509" y="564" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Description — free text</text><circle cx="2499" cy="580" r="3" fill="#5fb0c4"/><text x="2509" y="584" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Photos — multi-attach</text><circle cx="2499" cy="602" r="3" fill="#5fb0c4"/><text x="2509" y="606" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Videos — multi-attach</text><circle cx="2499" cy="622" r="3" fill="#7d8699"/><text x="2509" y="626" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Truck Blocking Traffic?</text><polygon points="2739,486 2751,492 2739,498" fill="#eeeadf"/></g><g><rect x="2790" y="537" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 2790 547 A 10 10 0 0 1 2800 537 L 3038 537 A 10 10 0 0 1 3048 547 L 3048 567 L 2790 567 Z" fill="#2b5f86"/><text x="2802" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Submit Request → Job: Requested</text><polygon points="2781,546 2793,552 2781,558" fill="#eeeadf"/><polygon points="3039,546 3051,552 3039,558" fill="#eeeadf"/></g><g><rect x="3090" y="530" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 3090 540 A 10 10 0 0 1 3100 530 L 3338 530 A 10 10 0 0 1 3348 540 L 3348 560 L 3090 560 Z" fill="#2b5f86"/><text x="3102" y="550" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Broadcast to Nearest Mechanics</text><polygon points="3081,538 3093,544 3081,550" fill="#eeeadf"/><circle cx="3099" cy="570" r="3" fill="#7d8699"/><text x="3109" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Radius + Category Match</text><polygon points="3339,538 3351,544 3339,550" fill="#eeeadf"/></g><g><rect x="3390" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 3390 529 A 10 10 0 0 1 3400 519 L 3658 519 A 10 10 0 0 1 3668 529 L 3668 549 L 3390 549 Z" fill="#b8862f"/><text x="3402" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Mechanic Accepted?</text><polygon points="3381,528 3393,534 3381,540" fill="#eeeadf"/><text x="3404" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes</text><polygon points="3665,554 3677,560 3665,566" fill="#eeeadf"/><text x="3404" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#e0a24a">No — retry ≤ 3×</text><polygon points="3665,574 3677,580 3665,586" fill="#e0a24a"/></g><g><rect x="3390" y="959" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 3390 969 A 10 10 0 0 1 3400 959 L 3638 959 A 10 10 0 0 1 3648 969 L 3648 989 L 3390 989 Z" fill="#7a3030"/><text x="3402" y="979" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">No Mechanic Available</text><polygon points="3381,968 3393,974 3381,980" fill="#eeeadf"/><circle cx="3399" cy="1000" r="3" fill="#7d8699"/><text x="3409" y="1004" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Expand Radius</text><circle cx="3399" cy="1020" r="3" fill="#7d8699"/><text x="3409" y="1024" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Call Emergency Tow</text></g><g><rect x="3690" y="530" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 3690 540 A 10 10 0 0 1 3700 530 L 3938 530 A 10 10 0 0 1 3948 540 L 3948 560 L 3690 560 Z" fill="#2b5f86"/><text x="3702" y="550" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Mechanic En Route</text><polygon points="3681,538 3693,544 3681,550" fill="#eeeadf"/><circle cx="3699" cy="570" r="3" fill="#7d8699"/><text x="3709" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Live ETA countdown</text><polygon points="3939,538 3951,544 3939,550" fill="#eeeadf"/></g><g><rect x="3990" y="519" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 3990 529 A 10 10 0 0 1 4000 519 L 4238 519 A 10 10 0 0 1 4248 529 L 4248 549 L 3990 549 Z" fill="#2b5f86"/><text x="4002" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">On-Site Assessment</text><polygon points="3981,528 3993,534 3981,540" fill="#eeeadf"/><circle cx="3999" cy="560" r="3" fill="#7d8699"/><text x="4009" y="564" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Visual Inspection</text><circle cx="3999" cy="580" r="3" fill="#7d8699"/><text x="4009" y="584" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Diagnostic Fault-Code Scan</text><polygon points="4239,528 4251,534 4239,540" fill="#eeeadf"/></g><g><rect x="4290" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 4290 529 A 10 10 0 0 1 4300 519 L 4558 519 A 10 10 0 0 1 4568 529 L 4568 549 L 4290 549 Z" fill="#b8862f"/><text x="4302" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Repairable On-Site?</text><polygon points="4281,528 4293,534 4281,540" fill="#eeeadf"/><text x="4304" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes — Mobile</text><polygon points="4565,554 4577,560 4565,566" fill="#eeeadf"/><text x="4304" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#e0a24a">No — Needs Shop</text><polygon points="4565,574 4577,580 4565,586" fill="#e0a24a"/></g><g><rect x="4590" y="278" width="258" height="124" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 4590 288 A 10 10 0 0 1 4600 278 L 4838 278 A 10 10 0 0 1 4848 288 L 4848 308 L 4590 308 Z" fill="#2b5f86"/><text x="4602" y="298" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Build Quote — Mobile</text><polygon points="4581,287 4593,293 4581,299" fill="#eeeadf"/><circle cx="4599" cy="318" r="3" fill="#7d8699"/><text x="4609" y="322" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Parts</text><circle cx="4599" cy="340" r="3" fill="#7d8699"/><text x="4609" y="344" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Labor</text><circle cx="4599" cy="360" r="3" fill="#7d8699"/><text x="4609" y="364" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Service-Call Fee</text><circle cx="4599" cy="382" r="3" fill="#7d8699"/><text x="4609" y="386" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">= Itemized Total</text><polygon points="4839,287 4851,293 4839,299" fill="#eeeadf"/></g><g><rect x="4890" y="317" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 4890 327 A 10 10 0 0 1 4900 317 L 5138 317 A 10 10 0 0 1 5148 327 L 5148 347 L 4890 347 Z" fill="#2b5f86"/><text x="4902" y="337" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Send Quote to Driver</text><polygon points="4881,326 4893,332 4881,338" fill="#eeeadf"/><polygon points="5139,326 5151,332 5139,338" fill="#eeeadf"/></g><g><rect x="4590" y="739" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 4590 749 A 10 10 0 0 1 4600 739 L 4838 739 A 10 10 0 0 1 4848 749 L 4848 769 L 4590 769 Z" fill="#2b5f86"/><text x="4602" y="759" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Arrange Tow</text><polygon points="4581,748 4593,754 4581,760" fill="#eeeadf"/><circle cx="4599" cy="780" r="3" fill="#7d8699"/><text x="4609" y="784" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Tow Partner or Mechanic's Flatbed</text><circle cx="4599" cy="800" r="3" fill="#7d8699"/><text x="4609" y="804" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Tow Fee</text><polygon points="4839,748 4851,754 4839,760" fill="#eeeadf"/></g><g><rect x="4890" y="757" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 4890 767 A 10 10 0 0 1 4900 757 L 5138 757 A 10 10 0 0 1 5148 767 L 5148 787 L 4890 787 Z" fill="#2b5f86"/><text x="4902" y="777" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Transport to Shop</text><polygon points="4881,766 4893,772 4881,778" fill="#eeeadf"/><polygon points="5139,766 5151,772 5139,778" fill="#eeeadf"/></g><g><rect x="5190" y="718" width="258" height="124" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 5190 728 A 10 10 0 0 1 5200 718 L 5438 718 A 10 10 0 0 1 5448 728 L 5448 748 L 5190 748 Z" fill="#2b5f86"/><text x="5202" y="738" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Shop Diagnostic + Build Quote</text><polygon points="5181,727 5193,733 5181,739" fill="#eeeadf"/><circle cx="5199" cy="758" r="3" fill="#7d8699"/><text x="5209" y="762" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Parts</text><circle cx="5199" cy="780" r="3" fill="#7d8699"/><text x="5209" y="784" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Labor</text><circle cx="5199" cy="800" r="3" fill="#7d8699"/><text x="5209" y="804" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Tow Fee</text><circle cx="5199" cy="822" r="3" fill="#7d8699"/><text x="5209" y="826" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">= Itemized Total</text><polygon points="5439,727 5451,733 5439,739" fill="#eeeadf"/></g><g><rect x="5490" y="757" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 5490 767 A 10 10 0 0 1 5500 757 L 5738 757 A 10 10 0 0 1 5748 767 L 5748 787 L 5490 787 Z" fill="#2b5f86"/><text x="5502" y="777" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Send Quote to Driver</text><polygon points="5481,766 5493,772 5481,778" fill="#eeeadf"/><polygon points="5739,766 5751,772 5739,778" fill="#eeeadf"/></g><g><rect x="5790" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 5790 529 A 10 10 0 0 1 5800 519 L 6058 519 A 10 10 0 0 1 6068 529 L 6068 549 L 5790 549 Z" fill="#b8862f"/><text x="5802" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Fleet-Sponsored, Over Threshold?</text><polygon points="5781,528 5793,534 5781,540" fill="#eeeadf"/><text x="5804" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes</text><polygon points="6065,554 6077,560 6065,566" fill="#eeeadf"/><text x="5804" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#e0a24a">No</text><polygon points="6065,574 6077,580 6065,586" fill="#e0a24a"/></g><g><rect x="6090" y="310" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 6090 320 A 10 10 0 0 1 6100 310 L 6338 310 A 10 10 0 0 1 6348 320 L 6348 340 L 6090 340 Z" fill="#2b5f86"/><text x="6102" y="330" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Route to Fleet Manager</text><polygon points="6081,318 6093,324 6081,330" fill="#eeeadf"/><circle cx="6099" cy="350" r="3" fill="#7d8699"/><text x="6109" y="354" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Notify fleet contact for approval</text><polygon points="6339,318 6351,324 6339,330" fill="#eeeadf"/></g><g><rect x="6390" y="299" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 6390 309 A 10 10 0 0 1 6400 299 L 6658 299 A 10 10 0 0 1 6668 309 L 6668 329 L 6390 329 Z" fill="#b8862f"/><text x="6402" y="319" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Fleet Approves?</text><polygon points="6381,308 6393,314 6381,320" fill="#eeeadf"/><text x="6404" y="344" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes</text><polygon points="6665,334 6677,340 6665,346" fill="#eeeadf"/><text x="6404" y="364" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#e0a24a">No</text><polygon points="6665,354 6677,360 6665,366" fill="#e0a24a"/></g><g><rect x="6690" y="97" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 6690 107 A 10 10 0 0 1 6700 97 L 6938 97 A 10 10 0 0 1 6948 107 L 6948 127 L 6690 127 Z" fill="#7a3030"/><text x="6702" y="117" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Job Cancelled — Driver Notified</text><polygon points="6681,106 6693,112 6681,118" fill="#eeeadf"/></g><g><rect x="6690" y="519" width="278" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 6690 529 A 10 10 0 0 1 6700 519 L 6958 519 A 10 10 0 0 1 6968 529 L 6968 549 L 6690 549 Z" fill="#b8862f"/><text x="6702" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Driver Accepts Quote?</text><polygon points="6681,528 6693,534 6681,540" fill="#eeeadf"/><text x="6704" y="564" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Yes</text><polygon points="6965,554 6977,560 6965,566" fill="#eeeadf"/><text x="6704" y="584" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#e0a24a">No</text><polygon points="6965,574 6977,580 6965,586" fill="#e0a24a"/></g><g><rect x="6990" y="750" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 6990 760 A 10 10 0 0 1 7000 750 L 7238 750 A 10 10 0 0 1 7248 760 L 7248 780 L 6990 780 Z" fill="#2b5f86"/><text x="7002" y="770" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Negotiate / Renegotiate Price</text><polygon points="6981,758 6993,764 6981,770" fill="#eeeadf"/><circle cx="6999" cy="790" r="3" fill="#7d8699"/><text x="7009" y="794" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">or Decline → Cancelled</text><polygon points="7239,758 7251,764 7239,770" fill="#eeeadf"/></g><g><rect x="7290" y="519" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 7290 529 A 10 10 0 0 1 7300 519 L 7538 519 A 10 10 0 0 1 7548 529 L 7548 549 L 7290 549 Z" fill="#2b5f86"/><text x="7302" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Repair Performed</text><polygon points="7281,528 7293,534 7281,540" fill="#eeeadf"/><circle cx="7299" cy="560" r="3" fill="#7d8699"/><text x="7309" y="564" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Status: On the way → Arrived</text><circle cx="7299" cy="580" r="3" fill="#7d8699"/><text x="7309" y="584" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">→ Repairing → Completed</text><polygon points="7539,528 7551,534 7539,540" fill="#eeeadf"/></g><g><rect x="7590" y="508" width="278" height="103" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 7590 518 A 10 10 0 0 1 7600 508 L 7858 508 A 10 10 0 0 1 7868 518 L 7868 538 L 7590 538 Z" fill="#b8862f"/><text x="7602" y="528" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Payment Method?</text><polygon points="7581,518 7593,524 7581,530" fill="#eeeadf"/><text x="7604" y="553" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Card — Stripe</text><polygon points="7865,543 7877,549 7865,555" fill="#eeeadf"/><text x="7604" y="574" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">ComCheck / EFS Code</text><polygon points="7865,564 7877,570 7865,576" fill="#eeeadf"/><text x="7604" y="595" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#eeeadf">Fleet Net-Terms Bill</text><polygon points="7865,585 7877,591 7865,597" fill="#eeeadf"/></g><g><rect x="7890" y="317" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 7890 327 A 10 10 0 0 1 7900 317 L 8138 317 A 10 10 0 0 1 8148 327 L 8148 347 L 7890 347 Z" fill="#2f7a5f"/><text x="7902" y="337" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Charge Card — Stripe</text><polygon points="7881,326 7893,332 7881,338" fill="#eeeadf"/><polygon points="8139,326 8151,332 8139,338" fill="#eeeadf"/></g><g><rect x="7890" y="530" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 7890 540 A 10 10 0 0 1 7900 530 L 8138 530 A 10 10 0 0 1 8148 540 L 8148 560 L 7890 560 Z" fill="#2f7a5f"/><text x="7902" y="550" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Verify &amp; Cash ComCheck/EFS</text><polygon points="7881,538 7893,544 7881,550" fill="#eeeadf"/><circle cx="7899" cy="570" r="3" fill="#7d8699"/><text x="7909" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Code relayed, mechanic verifies</text><polygon points="8139,538 8151,544 8139,550" fill="#eeeadf"/></g><g><rect x="7890" y="750" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 7890 760 A 10 10 0 0 1 7900 750 L 8138 750 A 10 10 0 0 1 8148 760 L 8148 780 L 7890 780 Z" fill="#2f7a5f"/><text x="7902" y="770" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Route to Fleet Net-Terms Invoice</text><polygon points="7881,758 7893,764 7881,770" fill="#eeeadf"/><circle cx="7899" cy="790" r="3" fill="#7d8699"/><text x="7909" y="794" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">No in-app charge — billed to fleet</text><polygon points="8139,758 8151,764 8139,770" fill="#eeeadf"/></g><g><rect x="8190" y="519" width="258" height="82" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 8190 529 A 10 10 0 0 1 8200 519 L 8438 519 A 10 10 0 0 1 8448 529 L 8448 549 L 8190 549 Z" fill="#2f7a5f"/><text x="8202" y="539" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Generate Invoice</text><polygon points="8181,528 8193,534 8181,540" fill="#eeeadf"/><circle cx="8199" cy="560" r="3" fill="#7d8699"/><text x="8209" y="564" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Labor + Parts + Tow + Platform Fee</text><circle cx="8199" cy="580" r="3" fill="#7d8699"/><text x="8209" y="584" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Copy → fleet back office</text><polygon points="8439,528 8451,534 8439,540" fill="#eeeadf"/></g><g><rect x="8490" y="530" width="258" height="61" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 8490 540 A 10 10 0 0 1 8500 530 L 8738 530 A 10 10 0 0 1 8748 540 L 8748 560 L 8490 560 Z" fill="#2f7a5f"/><text x="8502" y="550" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Mechanic Payout — Stripe Connect</text><polygon points="8481,538 8493,544 8481,550" fill="#eeeadf"/><circle cx="8499" cy="570" r="3" fill="#7d8699"/><text x="8509" y="574" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#c3c8d4">Fee split applied</text><polygon points="8739,538 8751,544 8739,550" fill="#eeeadf"/></g><g><rect x="8790" y="537" width="258" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 8790 547 A 10 10 0 0 1 8800 537 L 9038 537 A 10 10 0 0 1 9048 547 L 9048 567 L 8790 567 Z" fill="#2b5f86"/><text x="8802" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Driver Rates Mechanic</text><polygon points="8781,546 8793,552 8781,558" fill="#eeeadf"/><polygon points="9039,546 9051,552 9039,558" fill="#eeeadf"/></g><g><rect x="9090" y="537" width="200" height="46" rx="10" fill="#1f2531" stroke="#3a4256" stroke-width="1.3"/><path d="M 9090 547 A 10 10 0 0 1 9100 537 L 9280 537 A 10 10 0 0 1 9290 547 L 9290 567 L 9090 567 Z" fill="#a3372b"/><text x="9102" y="557" font-family="'IBM Plex Sans', sans-serif" font-size="13.5" font-weight="600" fill="#faf8f2">Job Closed</text><polygon points="9081,546 9093,552 9081,558" fill="#eeeadf"/></g></svg>
+    </div>
+  </div>
+  <p class="scroll-hint">&larr; scroll horizontally &mdash; 40 nodes, signup to payout &rarr;</p>
+
+  <h2>Where this departs from the pitch-deck version</h2>
+  <div class="grid-2">
+    <div class="note-card">
+      <h3>Mobile or shop isn't the driver's call</h3>
+      <p>Real dispatch coordinators run a field triage first: is it safe to work where the truck sits, does
+      the fix need a lift or specialized equipment, is it tires/battery/air-brake/minor-electrical (mobile
+      territory) or engine-internal/transmission/clutch/differential/axle (shop territory). That's the
+      <strong>On-Site Assessment &rarr; Repairable On-Site?</strong> branch &mdash; it's the mechanic's read
+      after arriving, not a question the app asks the driver up front.</p>
+    </div>
+    <div class="note-card">
+      <h3>Company drivers don't pay</h3>
+      <p>An owner-operator approves and pays for their own repair. A company driver &mdash; most of the
+      market &mdash; carries no spending authority at all: the fleet's back office does. That's why the
+      graph forks on <strong>employment type</strong> at signup and again on <strong>fleet-sponsored &amp;
+      over threshold</strong> before a quote can proceed &mdash; below the threshold the fleet has
+      pre-authorized it; above it, a human at the carrier has to say yes.</p>
+    </div>
+    <div class="note-card">
+      <h3>ComCheck / EFS, not just a card</h3>
+      <p>Comdata ComCheck and EFS/TCheck drafts are the money instrument most carriers actually hand
+      drivers for on-road expenses, repairs included &mdash; a code the driver reads to the shop, which the
+      shop calls in to verify before the job is considered paid. It's why <strong>Payment Method</strong> is
+      a real three-way branch: card in-app, a ComCheck/EFS code to verify, or nothing changes hands at all
+      because it's billed straight to the fleet on net terms.</p>
+    </div>
+    <div class="note-card">
+      <h3>The mechanic gets paid before the fleet settles</h3>
+      <p>On the card and ComCheck paths, Stripe Connect pays the mechanic out same-day. On the fleet
+      net-terms path, Call Usta still owes the mechanic promptly &mdash; the platform is the one carrying the
+      float until the carrier's invoice clears, not the mechanic. Not drawn as its own node; it's a
+      liability the Payments module has to own once this leaves the demo.</p>
+    </div>
+    <div class="note-card">
+      <h3>Cancellation isn't just a decline path</h3>
+      <p>The graph already drew two dead-end exits &mdash; <strong>Negotiate/Renegotiate &rarr; Decline</strong>
+      and <strong>Fleet Approves? &rarr; No</strong> &mdash; but a real breakdown call gets cancelled earlier
+      than that just as often: the driver flags down a passing tow, a shop calls back, or they simply change
+      their mind while still waiting on <strong>Broadcast to Nearest Mechanics</strong> or during
+      <strong>Mechanic En Route</strong>. The demo now offers a real cancel-with-reason exit from every one of
+      those points, not only from the two branches originally drawn &mdash; same <strong>Job Cancelled</strong>
+      dead end, reachable from more of the graph.</p>
+    </div>
+  </div>
+
+  <footer>
+    Call Usta &mdash; Software Architecture Document, §6a &middot; generated as a companion to SAD.md
+  </footer>
+</div>

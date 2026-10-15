@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px;}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);}
+    .btn-primary{background:var(--accent);color:var(--accent-ink);}
+    .card{background:var(--panel);border:2px solid var(--panel-line);border-radius:18px;padding:16px;}
+    .row{display:flex;align-items:center;gap:10px;}
+    .between{display:flex;align-items:center;justify-content:space-between;}
+    .muted{color:var(--muted);font-size:13px;}
+    .line{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;}
+    .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding-top:8px;border-top:1px dashed var(--panel-line);margin-top:4px;}
+    .method{display:flex;align-items:center;gap:12px;padding:14px;border:2px solid var(--panel-line);border-radius:14px;}
+    .method.sel{border-color:var(--ink);background:var(--panel);}
+    .radio{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--ink);flex-shrink:0;position:relative;}
+    .method.sel .radio::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--accent-dark);}
+    .icon-sq{width:34px;height:34px;border-radius:8px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="topbar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <h1>Confirm payment</h1>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <div class="line"><span>Mike&rsquo;s Diesel Repair</span><span></span></div>
+      <div class="line muted"><span>Electrical repair &middot; 52 min</span><span></span></div>
+      <div class="line" style="margin-top:8px;"><span>Diagnostic</span><span>$45</span></div>
+      <div class="line"><span>Labor</span><span>$110</span></div>
+      <div class="line"><span>Minor parts</span><span>$30</span></div>
+      <div class="total"><span>Total</span><span>$185.00</span></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="method sel">
+        <div class="radio"></div>
+        <div class="icon-sq">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a4 4 0 00-4 4v6a4 4 0 008 0V5a4 4 0 00-4-4z"/><path d="M19 10v1a7 7 0 01-14 0v-1M12 18v4"/></svg>
+        </div>
+        <div style="flex:1;font-weight:600;">Apple Pay</div>
+      </div>
+      <div class="method">
+        <div class="radio"></div>
+        <div class="icon-sq">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Card &middot;&middot;&middot;&middot; 4242</div>
+        </div>
+      </div>
+      <div class="method">
+        <div class="radio"></div>
+        <div class="icon-sq">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-weight:600;">Fleet Account</div>
+          <div class="muted">Bill to Company</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;"></div>
+    <div class="btn btn-primary">Pay $185.00</div>
+    <div class="row" style="justify-content:center;gap:6px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+      <span class="muted">Secured by Stripe</span>
+    </div>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    a{color:var(--accent);text-decoration:none;} a:hover{color:var(--accent-dark);}
+    .sketch{font-family:'Architects Daughter',cursive;}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px;}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);}
+    .btn-primary{background:var(--accent);color:var(--accent-ink);}
+    .btn-outline{background:var(--paper);color:var(--ink);}
+    .card{background:var(--panel);border:2px solid var(--panel-line);border-radius:18px;padding:16px;}
+    .dashed{border:2.5px dashed var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;background:#fff;}
+    .row{display:flex;align-items:center;gap:10px;}
+    .between{display:flex;align-items:center;justify-content:space-between;}
+    .muted{color:var(--muted);font-size:13px;}
+
+    .map{height:280px;position:relative;background:
+      repeating-linear-gradient(0deg, #eee6d4 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, #eee6d4 0 1px, transparent 1px 28px), #fdfbf6;}
+    .pin{position:absolute;display:flex;flex-direction:column;align-items:center;color:var(--ink);}
+    .pin .dot{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink);background:var(--accent);}
+    .pin.you .dot{background:#2a6df5;}
+    .pin .lbl{font-size:10px;font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:1px 5px;margin-top:3px;white-space:nowrap;}
+    .mech-card{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid var(--panel-line);border-radius:14px;}
+    .mech-card.top{border-color:var(--ink);background:var(--panel);}
+    .avatar{width:40px;height:40px;border-radius:10px;border:2px dashed var(--line);background:#fff;flex-shrink:0;}
+    .pulse{width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--ink);animation:p 1.4s infinite;}
+    @keyframes p{0%{transform:scale(1);opacity:1;}70%{transform:scale(2.4);opacity:0;}100%{opacity:0;}}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="topbar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <h1>Finding your mechanic&hellip;</h1>
+  </div>
+  <div class="scroll">
+    <div class="row" style="justify-content:center;gap:8px;">
+      <div class="pulse"></div>
+      <div class="muted">Searching a 25&nbsp;mi radius near you</div>
+    </div>
+
+    <div class="map">
+      <div class="pin you" style="left:170px;top:150px;"><div class="dot"></div><div class="lbl">You</div></div>
+      <div class="pin" style="left:80px;top:70px;"><div class="dot"></div><div class="lbl">Mike &middot; 8 min</div></div>
+      <div class="pin" style="left:250px;top:100px;"><div class="dot"></div><div class="lbl">RoadFix &middot; 14 min</div></div>
+      <div class="pin" style="left:220px;top:210px;"><div class="dot"></div><div class="lbl">TruckSaver &middot; 21 min</div></div>
+    </div>
+
+    <div class="mech-card top">
+      <div class="avatar"></div>
+      <div style="flex:1;">
+        <div style="font-weight:700;">Mike&rsquo;s Diesel Repair</div>
+        <div class="muted">&#9733; 4.9 &middot; Diesel &amp; Electrical Certified &middot; 8 min ETA</div>
+      </div>
+    </div>
+    <div class="mech-card">
+      <div class="avatar"></div>
+      <div style="flex:1;">
+        <div style="font-weight:700;">RoadFix Mobile</div>
+        <div class="muted">&#9733; 4.7 &middot; Electrical, Brakes &middot; 14 min ETA</div>
+      </div>
+    </div>
+    <div class="mech-card">
+      <div class="avatar"></div>
+      <div style="flex:1;">
+        <div style="font-weight:700;">TruckSaver LLC</div>
+        <div class="muted">&#9733; 4.6 &middot; Engine, Trailer &middot; 21 min ETA</div>
+      </div>
+    </div>
+
+    <div style="flex:1;"></div>
+    <a href="#" style="text-align:center;font-size:13px;text-decoration:underline;color:var(--muted);">Cancel request</a>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

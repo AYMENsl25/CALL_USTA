@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    a{color:var(--accent);text-decoration:none;} a:hover{color:var(--accent-dark);}
+    .sketch{font-family:'Architects Daughter',cursive;}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px;}
+    .tabbar{display:flex;justify-content:space-around;align-items:center;padding:14px 0 22px;border-top:2px solid var(--ink);background:var(--paper);}
+    .tabbar .tab{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:10px;font-weight:600;}
+    .tabbar .tab.active{color:var(--accent-dark);}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);}
+    .btn-primary{background:var(--accent);color:var(--accent-ink);}
+    .btn-outline{background:var(--paper);color:var(--ink);}
+    .card{background:var(--panel);border:2px solid var(--panel-line);border-radius:18px;padding:16px;}
+    .dashed{border:2.5px dashed var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;background:#fff;}
+    .pill{border:2px solid var(--ink);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap;}
+    .row{display:flex;align-items:center;gap:10px;}
+    .between{display:flex;align-items:center;justify-content:space-between;}
+    .muted{color:var(--muted);font-size:13px;}
+
+    .brand{display:flex;flex-direction:column;align-items:center;gap:2px;padding:32px 20px 8px;}
+    .brand .wordmark{font-size:22px;font-weight:700;letter-spacing:1px;}
+    .brand .tag{font-family:'Architects Daughter',cursive;font-size:15px;color:var(--accent-dark);}
+    .locbox{display:flex;align-items:center;gap:10px;padding:12px 14px;border:2px dashed var(--line);border-radius:14px;background:#fff;font-size:13px;}
+    .sos{width:220px;height:220px;border-radius:50%;background:var(--accent);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:12px auto;color:#fff;cursor:pointer;}
+    .sos .label{font-weight:700;font-size:17px;letter-spacing:0.5px;}
+    .sos .sub{font-size:11px;opacity:0.9;text-align:center;padding:0 24px;}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+    .center-note{text-align:center;font-size:12px;color:var(--muted);}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="brand">
+    <div class="wordmark">Call Usta</div>
+    <div class="tag">get back on the road.</div>
+  </div>
+  <div class="scroll">
+    <div class="locbox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-7.58 7-12a7 7 0 10-14 0c0 4.42 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+      <div>
+        <div style="font-weight:600;">I-75 · Mile Marker 212, GA</div>
+        <div class="muted">Auto-detected via GPS</div>
+      </div>
+    </div>
+
+    <div class="sos">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 21h20L12 2z"/><path d="M12 9v5M12 17h.01"/></svg>
+      <div class="label">REQUEST HELP</div>
+      <div class="sub">One tap. We find the nearest qualified mechanic.</div>
+    </div>
+    <div class="center-note">or describe it first &mdash; type, speak, or snap a photo</div>
+
+    <div class="row" style="gap:8px;justify-content:center;">
+      <div class="dashed" style="width:44px;height:44px;border-radius:12px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"/><circle cx="12" cy="13" r="4"/></svg>
+      </div>
+      <div class="dashed" style="width:44px;height:44px;border-radius:12px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a4 4 0 00-4 4v6a4 4 0 008 0V5a4 4 0 00-4-4z"/><path d="M19 10v1a7 7 0 01-14 0v-1M12 18v4"/></svg>
+      </div>
+    </div>
+
+    <div>
+      <div class="muted sketch" style="font-size:14px;margin-bottom:8px;">what kind of trouble?</div>
+      <div class="chips">
+        <div class="pill">Diesel</div>
+        <div class="pill">Tire</div>
+        <div class="pill">Brakes</div>
+        <div class="pill">Electrical</div>
+        <div class="pill">Engine</div>
+        <div class="pill">Trailer</div>
+        <div class="pill">Reefer</div>
+      </div>
+    </div>
+
+    <a href="#" class="center-note" style="text-decoration:underline;">Not urgent? Schedule a repair instead &rarr;</a>
+  </div>
+  <div class="tabbar">
+    <div class="tab active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      Home
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+      Jobs
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+      Chat
+    </div>
+    <div class="tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+      Profile
+    </div>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

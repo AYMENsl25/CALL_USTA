@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    .sketch{font-family:'Architects Daughter',cursive;}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;gap:12px;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);width:100%;}
+    .btn-primary{background:var(--accent);color:var(--accent-ink);}
+    .btn-outline{background:var(--paper);color:var(--ink);}
+    .muted{color:var(--muted);font-size:13px;}
+    .radar{width:160px;height:160px;border-radius:50%;position:relative;margin:20px auto;display:flex;align-items:center;justify-content:center;}
+    .radar .ring{position:absolute;border:2.5px dashed var(--line);border-radius:50%;}
+    .radar .r1{width:160px;height:160px;}
+    .radar .r2{width:110px;height:110px;}
+    .radar .r3{width:60px;height:60px;}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="topbar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <h1>Still searching</h1>
+  </div>
+  <div class="scroll">
+    <div class="radar">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-7.58 7-12a7 7 0 10-14 0c0 4.42 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+    </div>
+    <div style="font-weight:700;font-size:16px;">No certified mechanics<br>within 25 mi right now</div>
+    <div class="muted">This is rare, but it happens in lower-coverage areas. Here&rsquo;s what you can do:</div>
+
+    <div class="btn btn-primary">Expand search to 60 mi</div>
+    <div class="btn btn-outline">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 21h20L12 2z"/><path d="M12 9v5M12 17h.01"/></svg>
+      Connect to SOS roadside partner
+    </div>
+    <div class="btn btn-outline">Notify me when one&rsquo;s available</div>
+
+    <div style="flex:1;"></div>
+    <a href="#" class="muted" style="text-decoration:underline;">Cancel request</a>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

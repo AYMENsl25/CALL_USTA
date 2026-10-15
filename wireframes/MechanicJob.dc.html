@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root{
+      --ink:#201d18; --paper:#faf8f3; --line:#c9c2b3; --muted:#7a7468;
+      --accent:oklch(64% 0.19 41); --accent-ink:#fff; --accent-dark:oklch(52% 0.18 41);
+      --panel:#f1ede2; --panel-line:#ddd6c6;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:#e9e4d8;color:var(--ink);}
+    .sketch{font-family:'Architects Daughter',cursive;}
+    .phone-wrap{padding:24px;display:flex;justify-content:center;}
+    .frame{width:375px;min-height:812px;background:var(--paper);border:2.5px solid var(--ink);border-radius:32px;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--ink);}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 12px;}
+    .topbar h1{font-size:17px;margin:0;font-weight:700;}
+    .timer{background:var(--ink);color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;}
+    .scroll{flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px;}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:2.5px solid var(--ink);}
+    .btn-primary{background:var(--accent);color:var(--accent-ink);}
+    .btn-outline{background:var(--paper);color:var(--ink);}
+    .card{background:var(--panel);border:2px solid var(--panel-line);border-radius:18px;padding:16px;}
+    .thumb{width:60px;height:60px;border-radius:10px;border:2px dashed var(--line);background:#fff;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+    .row{display:flex;align-items:center;gap:10px;}
+    .muted{color:var(--muted);font-size:13px;}
+    .field{height:52px;border:2px solid var(--panel-line);border-radius:14px;background:#fff;padding:0 14px;display:flex;align-items:center;color:var(--muted);font-size:14px;}
+  </style>
+</helmet>
+<div class="phone-wrap"><div class="frame">
+  <div class="topbar">
+    <h1>New job request</h1>
+    <div class="timer">0:42</div>
+  </div>
+  <div class="scroll">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 11-14h-7l1-6z"/></svg>
+        <div style="font-weight:700;">Electrical issue</div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-7.58 7-12a7 7 0 10-14 0c0 4.42 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <div class="muted">I-75 Mile Marker 212 &middot; 8 mi away</div>
+      </div>
+      <div class="row">
+        <div class="thumb">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div class="thumb">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+      </div>
+      <div class="muted sketch" style="margin-top:10px;">&ldquo;dashboard lights flickering, engine still runs fine&rdquo;</div>
+    </div>
+
+    <div class="row" style="gap:10px;">
+      <div class="btn btn-outline" style="flex:1;">Decline</div>
+      <div class="btn btn-primary" style="flex:1;">Accept</div>
+    </div>
+
+    <div style="border-top:2px solid var(--panel-line);padding-top:16px;">
+      <div style="font-weight:700;margin-bottom:10px;">Send a quote</div>
+      <div class="row" style="gap:10px;">
+        <div class="field" style="flex:1;">$ 185</div>
+        <div class="field" style="width:110px;justify-content:center;">~52 min</div>
+      </div>
+      <div class="btn btn-primary" style="margin-top:12px;">Send Quote</div>
+    </div>
+  </div>
+</div></div>
+</x-dc>
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

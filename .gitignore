@@ -1,0 +1,6 @@
+*:Zone.Identifier
+.DS_Store
+
+# AI agent config (kept local)
+CLAUDE.md
+.claude/
