@@ -17,6 +17,9 @@ export default function LoginPage() {
         Fleet sign-in. Not for drivers or mechanics — use the Call Usta app. New fleet?{" "}
         <Link href="/signup" style={{ color: "#d6531c" }}>Create an account</Link>.
       </p>
+      <p style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 20 }}>
+        <strong>Demo mode</strong> — no real database. Sign in with manager@demo.callusta / demo1234.
+      </p>
 
       <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <label style={{ fontSize: 12, fontWeight: 600 }}>

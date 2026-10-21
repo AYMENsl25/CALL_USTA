@@ -1,12 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/demo/db";
 import { CreateFleetForm } from "./CreateFleetForm";
 
 export default async function CreateFleetPage() {
-  const supabase = await createClient();
-  const { data: paymentMethods } = await supabase
-    .from("payment_methods")
-    .select("id, name")
-    .order("name");
+  const paymentMethods = [...db.payment_methods].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div style={{ maxWidth: 480 }}>
@@ -16,7 +12,7 @@ export default async function CreateFleetPage() {
         job — but your drivers can start joining and filling out their own profiles right away,
         no need to wait on that.
       </p>
-      <CreateFleetForm paymentMethods={paymentMethods ?? []} />
+      <CreateFleetForm paymentMethods={paymentMethods} />
     </div>
   );
 }

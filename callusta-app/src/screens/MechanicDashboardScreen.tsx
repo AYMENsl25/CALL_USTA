@@ -8,7 +8,8 @@ import { colors } from '../theme';
 import { mechanicEarnings, platformFeeRate } from '../data/fixtures';
 import { mechanicRepository, setPreviewJobId, OpenPoolJob } from '../data/jobsRepository';
 import { describeIssue } from '../data/issues';
-import { supabase } from '../lib/supabase';
+import { getProfile } from '../lib/demoAuth';
+import { db } from '../data/demoDb';
 import { getCurrentCoord } from '../lib/location';
 import { haversineMiles } from '../lib/geo';
 import { Coord } from '../data/fixtures';
@@ -35,16 +36,9 @@ export default function MechanicDashboardScreen({ navigation }: Props) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return;
-      const [{ data: profile }, { data: mechProfile }] = await Promise.all([
-        supabase.from('profiles').select('full_name').eq('id', data.user.id).maybeSingle(),
-        supabase
-          .from('mechanic_profiles')
-          .select('rating_avg, service_radius_mi, mobile_capable, availability')
-          .eq('id', data.user.id)
-          .maybeSingle(),
-      ]);
+      const profile = getProfile();
+      if (!profile) return;
+      const mechProfile = db.mechanic_profiles.find((m) => m.id === profile.id);
       setName(profile?.full_name || 'Mechanic');
       setRating(mechProfile?.rating_avg ?? null);
       setRadiusMi(mechProfile?.service_radius_mi ?? null);

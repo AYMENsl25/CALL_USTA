@@ -22,9 +22,9 @@ export default function SignupPage() {
   if (state.success) {
     return (
       <main style={{ maxWidth: 360, margin: "80px auto", padding: "0 20px" }}>
-        <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Check your email</h1>
+        <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Account created</h1>
         <p style={{ color: "#6b7280", fontSize: 13 }}>
-          We sent you a confirmation link. Once you confirm, come back and{" "}
+          Now{" "}
           <Link href="/login" style={{ color: "#d6531c" }}>sign in</Link> — you&apos;ll land
           straight on the &quot;create your fleet&quot; page.
         </p>

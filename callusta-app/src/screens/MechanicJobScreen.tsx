@@ -9,7 +9,6 @@ import { towPartner, towFeeDefault, repairDurationMin, quoteTotal } from '../dat
 import { describeIssue } from '../data/issues';
 import { mechanicRepository, getPreviewJobId, getJobMediaUrls, JobRow } from '../data/jobsRepository';
 import { haversineMiles, estimateEtaMin } from '../lib/geo';
-import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MechanicJob'>;
@@ -101,11 +100,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
         setHasVideo(!!v);
       }
     });
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
-      const { data: mp } = await supabase.from('mechanic_profiles').select('shop_address, shop_lat, shop_lng').eq('id', data.user.id).maybeSingle();
-      if (mp) setOwnShop({ address: mp.shop_address, lat: mp.shop_lat, lng: mp.shop_lng });
-    });
+    mechanicRepository.getOwnShop().then((shop) => shop && setOwnShop(shop));
   }, []);
 
   const issue = job

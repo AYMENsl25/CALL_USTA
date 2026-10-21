@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/demo/db";
 import { getProfile } from "@/lib/auth/profile";
 import { approveFleetJob, declineFleetJob, generateFleetInvite } from "./actions";
 import EscalationAlert from "./EscalationAlert";
@@ -9,7 +9,6 @@ const value: React.CSSProperties = { fontSize: 22, fontWeight: 700 };
 
 export default async function FleetDashboardPage() {
   const profile = await getProfile();
-  const supabase = await createClient();
   const requestTime = new Date();
 
   if (!profile?.fleet_id) {
@@ -17,34 +16,20 @@ export default async function FleetDashboardPage() {
       <div>
         <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Fleet Dashboard</h1>
         <p style={{ color: "#6b7280", fontSize: 14 }}>
-          This account isn&apos;t linked to a fleet yet — that link is admin-only, by design (SAD ADR-7: a driver or
-          fleet manager can never self-link, closing a fraud path). Ask an admin to set your <code>fleet_id</code>.
+          This account isn&apos;t linked to a fleet.
         </p>
       </div>
     );
   }
 
-  const { data: fleet } = await supabase
-    .from("fleets")
-    .select("name, approval_threshold, net_terms_days")
-    .eq("id", profile.fleet_id)
-    .maybeSingle();
-
-  const { data: allJobs } = await supabase
-    .from("jobs")
-    .select(
-      "id, status, category, subcategory, description, created_at, driver_id, request_type, price_range_min, price_range_max, range_comment, fleet_pending_since, fleet_escalated_at"
-    )
-    .eq("fleet_id", profile.fleet_id)
-    .order("created_at", { ascending: false });
-
-  const jobs = allJobs ?? [];
-  const jobIds = jobs.map((j) => j.id);
-  const { data: quotes } = jobIds.length
-    ? await supabase.from("quotes").select("job_id, total, status").in("job_id", jobIds)
-    : { data: [] as { job_id: string; total: number; status: string }[] };
+  const fleetId = profile.fleet_id;
+  const fleet = db.fleets.find((f) => f.id === fleetId);
+  const jobs = db.jobs
+    .filter((j) => j.fleet_id === fleetId)
+    .sort((x, y) => y.created_at.localeCompare(x.created_at));
+  const jobIds = new Set(jobs.map((j) => j.id));
   const latestQuoteByJob = new Map<string, { total: number; status: string }>();
-  for (const q of quotes ?? []) latestQuoteByJob.set(q.job_id, q); // jobs have one real quote each today (no negotiate/renegotiate, ADR-10)
+  for (const q of db.quotes) if (jobIds.has(q.job_id)) latestQuoteByJob.set(q.job_id, q);
 
   // §13 — every fleet-sponsored request now routes here, at whichever of
   // the three real gates it's sitting at: the range (before the mechanic
@@ -61,22 +46,11 @@ export default async function FleetDashboardPage() {
     .filter((j) => spendStatuses.has(j.status))
     .reduce((sum, j) => sum + (latestQuoteByJob.get(j.id)?.total ?? 0), 0);
 
-  const { data: roster } = await supabase
-    .from("fleet_drivers")
-    .select("driver_id, role_in_fleet, joined_at, profiles(full_name, email)")
-    .eq("fleet_id", profile.fleet_id);
-
-  const { data: invites } = await supabase
-    .from("fleet_invites")
-    .select("id, token, created_at, expires_at, used_by, used_at")
-    .eq("fleet_id", profile.fleet_id)
-    .order("created_at", { ascending: false });
-
-  const { data: invoices } = await supabase
-    .from("fleet_invoices")
-    .select("id, amount, status, issued_at, due_at")
-    .eq("fleet_id", profile.fleet_id)
-    .order("issued_at", { ascending: false });
+  const roster = db.fleet_drivers
+    .filter((r) => r.fleet_id === fleetId)
+    .map((r) => ({ ...r, profiles: db.profiles.find((p) => p.id === r.driver_id) ?? null }));
+  const invites = db.fleet_invites.filter((i) => i.fleet_id === fleetId);
+  const invoices = db.fleet_invoices.filter((i) => i.fleet_id === fleetId);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -88,7 +62,7 @@ export default async function FleetDashboardPage() {
         </p>
       </div>
 
-      <EscalationAlert fleetId={profile.fleet_id} />
+      <EscalationAlert />
 
       <div style={{ display: "flex", gap: 16 }}>
         <div style={{ ...card, flex: 1 }}>
@@ -192,7 +166,7 @@ export default async function FleetDashboardPage() {
         ) : (
           <ul style={{ paddingLeft: 18, fontSize: 14 }}>
             {roster.map((r) => {
-              const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+              const p = r.profiles;
               return (
                 <li key={r.driver_id}>
                   {p?.full_name ?? p?.email ?? r.driver_id} — {r.role_in_fleet}
@@ -235,8 +209,8 @@ export default async function FleetDashboardPage() {
         <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 10 }}>Invoice history ({invoices?.length ?? 0})</h2>
         {!invoices || invoices.length === 0 ? (
           <p style={{ color: "#6b7280", fontSize: 14 }}>
-            No invoices issued yet — real invoice creation needs a service-role Edge Function (ADR-7), which doesn&apos;t
-            exist yet. The spend total above is computed from quotes directly, not from an invoice.
+            No invoices issued yet — invoicing isn&apos;t built. The spend total above is computed from quotes
+            directly, not from an invoice.
           </p>
         ) : (
           <ul style={{ paddingLeft: 18, fontSize: 14 }}>
