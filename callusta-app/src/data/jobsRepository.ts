@@ -9,7 +9,7 @@
 
 import { IssueCategoryId } from './issues';
 import { currentRequest, resetCurrentRequest, driverCoord, paymentState, Coord, LineItem, ChatMessage, handoffTravelFee, diagnosticHandoffRate } from './fixtures';
-import { haversineMiles } from '../lib/geo';
+import { haversineKm } from '../lib/geo';
 import { getCurrentRole, getProfile, requireUserId } from '../lib/demoAuth';
 import { db, findJob, updateJob, latestQuote, insertQuote, baseJob, newId, nowIso, simulateCounterparty, createFollowupRepairJob } from './demoDb';
 
@@ -201,7 +201,7 @@ export function getActiveJobId() {
  * repair job has been auto-created (create_followup_repair_job, migration
  * 0016/0017), the driver's app needs to start tracking that new job
  * instead of the one that just finished. Exported for TrackingScreen. */
-export function switchActiveJobTo(jobId: string) {
+export function switchActiveJobTo(jobId: string | null) {
   activeJobId = jobId;
 }
 
@@ -575,10 +575,10 @@ export interface MechanicRepository {
   /** The real open broadcast pool (SAD ADR-5: nearest-available, first-
    * accept — not a driver-picked list). RLS already scopes this to jobs
    * with status='requested' and mechanic_id null, verified-mechanic-only.
-   * When `nearFrom` is given, filtered client-side to `radiusMi` of it —
+   * When `nearFrom` is given, filtered client-side to `radiusKm` of it —
    * simple haversine, not a PostGIS query (ADR-5: not an optimization
    * engine); omit it (no location permission yet) to see the whole pool. */
-  listOpenPool(nearFrom?: { coord: Coord; radiusMi: number }): Promise<OpenPoolJob[]>;
+  listOpenPool(nearFrom?: { coord: Coord; radiusKm: number }): Promise<OpenPoolJob[]>;
   /** Fetches one open-pool job's full detail for the pre-claim preview
    * (MechanicJob's 'request' stage) — still readable via the "mechanic
    * reads open pool" RLS policy since it's not claimed yet. */
@@ -676,7 +676,7 @@ class DemoMechanicRepository implements MechanicRepository {
     if (mp) Object.assign(mp, { lat: coord.latitude, lng: coord.longitude });
   }
 
-  async listOpenPool(nearFrom?: { coord: Coord; radiusMi: number }): Promise<OpenPoolJob[]> {
+  async listOpenPool(nearFrom?: { coord: Coord; radiusKm: number }): Promise<OpenPoolJob[]> {
     // Mirrors the old RLS scoping: plain repair jobs always; tow jobs only
     // for a towing-capable mechanic, and tow_only only once released to
     // mechanics (§21).
@@ -695,7 +695,7 @@ class DemoMechanicRepository implements MechanicRepository {
       // travels to the mechanic, not the other way round.
       if (job.request_type === 'tow_and_repair' && job.released_to_towing_companies) return true;
       if (job.lat == null || job.lng == null) return true;
-      return haversineMiles(nearFrom.coord, { latitude: job.lat, longitude: job.lng }) <= nearFrom.radiusMi;
+      return haversineKm(nearFrom.coord, { latitude: job.lat, longitude: job.lng }) <= nearFrom.radiusKm;
     });
   }
 

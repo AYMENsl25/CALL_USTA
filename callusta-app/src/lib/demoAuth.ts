@@ -53,11 +53,11 @@ export function signUp(email: string, password: string, role: DemoRole, fullName
   });
   if (role === 'mechanic') {
     db.mechanic_profiles.push({
-      id, services: [], service_radius_mi: 50, mobile_capable: true, years_experience: null, offers_towing: false,
+      id, services: [], service_radius_km: 50, mobile_capable: true, years_experience: null, offers_towing: false,
       shop_address: null, shop_lat: null, shop_lng: null, rating_avg: null, availability: false, lat: null, lng: null,
     });
   } else if (role === 'towing_company') {
-    db.towing_company_profiles.push({ id, service_area_mi: 50, vehicle_types: [], fleet_size: null, pricing_basis: null, availability: false });
+    db.towing_company_profiles.push({ id, service_area_km: 50, vehicle_types: [], fleet_size: null, pricing_basis: null, availability: false });
   }
   currentUserId = id;
   return { error: null };

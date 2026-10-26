@@ -6,6 +6,7 @@
 
 import type { JobRow, JobStatus } from './jobsRepository';
 import type { LineItem } from './fixtures';
+import type { IssueCategoryId } from './issues';
 import { driverCoord } from './fixtures';
 
 export type DemoRole = 'driver' | 'mechanic' | 'towing_company';
@@ -25,7 +26,7 @@ export type ProfileRow = {
 export type MechanicProfileRow = {
   id: string;
   services: string[];
-  service_radius_mi: number;
+  service_radius_km: number;
   mobile_capable: boolean;
   years_experience: number | null;
   offers_towing: boolean;
@@ -40,7 +41,7 @@ export type MechanicProfileRow = {
 
 export type TowingCompanyProfileRow = {
   id: string;
-  service_area_mi: number;
+  service_area_km: number;
   vehicle_types: string[];
   fleet_size: number | null;
   pricing_basis: string | null;
@@ -92,27 +93,27 @@ const profile = (p: Partial<ProfileRow> & Pick<ProfileRow, 'id' | 'email' | 'rol
 
 export const db = {
   profiles: [
-    profile({ id: 'demo-driver', email: 'driver@demo.callusta', role: 'driver', full_name: 'Demo Driver', employment_type: 'owner-operator' }),
-    profile({ id: 'demo-fleet-driver', email: 'fleet@demo.callusta', role: 'driver', full_name: 'Demo Fleet Driver', fleet_id: 'demo-fleet', employment_type: 'company-driver' }),
+    profile({ id: 'demo-driver', email: 'driver@demo.callusta', role: 'driver', full_name: 'Ahmet Yılmaz', employment_type: 'owner-operator' }),
+    profile({ id: 'demo-fleet-driver', email: 'fleet@demo.callusta', role: 'driver', full_name: 'Mehmet Kaya', fleet_id: 'demo-fleet', employment_type: 'company-driver' }),
     profile({ id: 'demo-mechanic', email: 'mechanic@demo.callusta', role: 'mechanic', full_name: 'Demo Usta' }),
-    profile({ id: 'demo-towing', email: 'tow@demo.callusta', role: 'towing_company', full_name: 'Demo Towing Co.' }),
-    profile({ id: SIM_MECHANIC_ID, email: 'sim-mechanic@demo.callusta', role: 'mechanic', full_name: "Mike's Diesel Repair" }),
-    profile({ id: SIM_TOWING_ID, email: 'sim-towing@demo.callusta', role: 'towing_company', full_name: 'RoadFix Towing' }),
-    profile({ id: SIM_DRIVER_ID, email: 'sim-driver@demo.callusta', role: 'driver', full_name: 'Sample Driver' }),
+    profile({ id: 'demo-towing', email: 'tow@demo.callusta', role: 'towing_company', full_name: 'Demo Çekici' }),
+    profile({ id: SIM_MECHANIC_ID, email: 'sim-mechanic@demo.callusta', role: 'mechanic', full_name: 'Kemal Usta Mobil Dizel' }),
+    profile({ id: SIM_TOWING_ID, email: 'sim-towing@demo.callusta', role: 'towing_company', full_name: 'Körfez Demo Çekici' }),
+    profile({ id: SIM_DRIVER_ID, email: 'sim-driver@demo.callusta', role: 'driver', full_name: 'Örnek Sürücü' }),
   ] as ProfileRow[],
   mechanic_profiles: [
     {
-      id: 'demo-mechanic', services: ['engine', 'electrical', 'brakes'], service_radius_mi: 50, mobile_capable: true, years_experience: 8,
-      offers_towing: true, shop_address: 'Demo Shop, Forsyth GA', shop_lat: 33.034, shop_lng: -83.938, rating_avg: 4.8, availability: false, lat: null, lng: null,
+      id: 'demo-mechanic', services: ['engine', 'electrical', 'brakes'], service_radius_km: 50, mobile_capable: true, years_experience: 8,
+      offers_towing: true, shop_address: 'Demo Atölye, Gebze OSB, Kocaeli', shop_lat: 40.8162, shop_lng: 29.4471, rating_avg: 4.8, availability: false, lat: null, lng: null,
     },
     {
-      id: SIM_MECHANIC_ID, services: ['diesel', 'electrical'], service_radius_mi: 50, mobile_capable: true, years_experience: 12,
-      offers_towing: true, shop_address: "Mike's Diesel, Forsyth GA", shop_lat: 33.0421, shop_lng: -83.951, rating_avg: 4.9, availability: true, lat: 33.0421, lng: -83.951,
+      id: SIM_MECHANIC_ID, services: ['diesel', 'electrical'], service_radius_km: 50, mobile_capable: true, years_experience: 12,
+      offers_towing: true, shop_address: 'Kemal Usta, Dilovası, Kocaeli', shop_lat: 40.8105, shop_lng: 29.4152, rating_avg: 4.9, availability: true, lat: 40.8105, lng: 29.4152,
     },
   ] as MechanicProfileRow[],
   towing_company_profiles: [
-    { id: 'demo-towing', service_area_mi: 60, vehicle_types: ['heavy'], fleet_size: 3, pricing_basis: null, availability: false },
-    { id: SIM_TOWING_ID, service_area_mi: 60, vehicle_types: ['heavy'], fleet_size: 5, pricing_basis: null, availability: true },
+    { id: 'demo-towing', service_area_km: 60, vehicle_types: ['heavy'], fleet_size: 3, pricing_basis: null, availability: false },
+    { id: SIM_TOWING_ID, service_area_km: 60, vehicle_types: ['heavy'], fleet_size: 5, pricing_basis: null, availability: true },
   ] as TowingCompanyProfileRow[],
   vehicles: [] as VehicleRow[],
   jobs: [] as JobRow[],
@@ -172,19 +173,88 @@ export function baseJob(fields: Partial<JobRow> & Pick<JobRow, 'driver_id'>): Jo
   };
 }
 
-// Seed open-pool jobs so the mechanic and towing-company dashboards have
-// something to claim without a second phone.
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+const daysAgo = (d: number) => minutesAgo(d * 24 * 60);
+const near = (dLat: number, dLng: number) => ({ lat: driverCoord.latitude + dLat, lng: driverCoord.longitude + dLng });
+
+// Extra fictional providers and drivers along the TEM / D-100 pilot corridor
+// (Tuzla – Gebze – Dilovası – İzmit). Not real businesses.
+db.profiles.push(
+  profile({ id: 'sim-mechanic-2', email: 'hasan@demo.callusta', role: 'mechanic', full_name: 'Hasan Usta Oto Elektrik' }),
+  profile({ id: 'sim-mechanic-3', email: 'demir@demo.callusta', role: 'mechanic', full_name: 'Demir Ağır Vasıta Servis' }),
+  profile({ id: 'sim-towing-2', email: 'izmit-cekici@demo.callusta', role: 'towing_company', full_name: 'İzmit Ağır Çekici' }),
+  profile({ id: 'sim-fleet-driver-2', email: 'ali@demo.callusta', role: 'driver', full_name: 'Ali Demir', fleet_id: 'demo-fleet', employment_type: 'company-driver' }),
+);
+db.mechanic_profiles.push(
+  {
+    id: 'sim-mechanic-2', services: ['electrical', 'brakes'], service_radius_km: 25, mobile_capable: true, years_experience: 9,
+    offers_towing: false, shop_address: 'Gebze Sanayi Sitesi, Kocaeli', shop_lat: 40.7921, shop_lng: 29.4598, rating_avg: 4.7, availability: true, lat: 40.7921, lng: 29.4598,
+  },
+  {
+    id: 'sim-mechanic-3', services: ['engine', 'transmission', 'trailer'], service_radius_km: 75, mobile_capable: false, years_experience: 20,
+    offers_towing: true, shop_address: 'Tuzla Oto Sanayi, İstanbul', shop_lat: 40.8164, shop_lng: 29.3027, rating_avg: 4.6, availability: true, lat: 40.8164, lng: 29.3027,
+  },
+);
+db.towing_company_profiles.push({ id: 'sim-towing-2', service_area_km: 100, vehicle_types: ['heavy', 'lowbed'], fleet_size: 8, pricing_basis: 'per_km', availability: true });
+
+db.vehicles.push(
+  { id: 'veh-1', driver_id: 'demo-driver', make: 'Mercedes-Benz', model: 'Actros 1845', year: 2019, plate: '34 ABC 107' },
+  { id: 'veh-2', driver_id: 'demo-fleet-driver', make: 'Ford Trucks', model: 'F-MAX', year: 2022, plate: '41 ABC 102' },
+  { id: 'veh-3', driver_id: 'sim-fleet-driver-2', make: 'Scania', model: 'R 450', year: 2020, plate: '34 ABC 104' },
+  { id: 'veh-4', driver_id: SIM_DRIVER_ID, make: 'Volvo', model: 'FH 500', year: 2018, plate: '41 ABC 105' },
+);
+
+// Open-pool jobs so the mechanic and towing-company dashboards have plenty
+// to claim without a second phone — one of each kind they can see.
 db.jobs.push(
   baseJob({
-    driver_id: SIM_DRIVER_ID, category: 'electrical', description: 'Dash lights flickering, battery warning on.',
-    lat: driverCoord.latitude + 0.01, lng: driverCoord.longitude - 0.01,
+    driver_id: SIM_DRIVER_ID, category: 'electrical', subcategory: 'dashLights', description: 'Gösterge ışıkları yanıp sönüyor, akü uyarısı yanıyor.',
+    ...near(0.01, -0.01), created_at: minutesAgo(2),
+  }),
+  baseJob({
+    driver_id: SIM_DRIVER_ID, category: 'tire', subcategory: 'blowout', description: 'Sağ arka dorse lastiği patladı, yedek yok.', blocking_traffic: true,
+    ...near(-0.006, 0.02), created_at: minutesAgo(5),
+  }),
+  baseJob({
+    driver_id: 'sim-fleet-driver-2', fleet_id: 'demo-fleet', category: 'brakes', subcategory: 'airLeak', description: 'Hava kaçağı var, fren basıncı düşüyor.',
+    ...near(0.018, 0.03), created_at: minutesAgo(1),
+  }),
+  baseJob({
+    driver_id: SIM_DRIVER_ID, category: 'engine', subcategory: 'overheating', description: 'Hararet yükseldi, motor sesi değişti. Emniyet şeridindeyim.',
+    ...near(-0.02, -0.035), created_at: minutesAgo(8),
+  }),
+  baseJob({
+    driver_id: SIM_DRIVER_ID, request_type: 'tow_and_repair', mobility: 'immobile', description: 'Şanzıman kilitlendi, araç hareket etmiyor.',
+    ...near(0.004, 0.045), created_at: minutesAgo(3),
   }),
   baseJob({
     driver_id: SIM_DRIVER_ID, request_type: 'tow_only', mobility: 'immobile', released_to_towing_companies: true,
-    description: 'Truck will not start, need a tow.', dropoff_address: 'Forsyth Truck Center',
-    lat: driverCoord.latitude - 0.012, lng: driverCoord.longitude + 0.008,
+    description: 'Tır çalışmıyor, çekici lazım.', dropoff_address: 'Dilovası Tır Parkı',
+    ...near(-0.012, 0.008), created_at: minutesAgo(4),
+  }),
+  baseJob({
+    driver_id: 'sim-fleet-driver-2', fleet_id: 'demo-fleet', request_type: 'tow_only', mobility: 'immobile', released_to_towing_companies: true,
+    description: 'Kaza sonrası ön aks hasarlı, lowbed gerekiyor.', dropoff_address: 'Ford Trucks Yetkili Servis, Gebze',
+    ...near(0.025, -0.04), created_at: minutesAgo(6),
   }),
 );
+
+// Finished jobs + reviews: history for the seeded driver accounts and
+// rating data for the providers.
+const pastJob = (driver_id: string, mechanic_id: string, category: IssueCategoryId, description: string, days: number, total: number, rating: number) => {
+  const job = baseJob({ driver_id, mechanic_id, category, description, status: 'completed', repair_location: 'mobile', ...near(0, 0), created_at: daysAgo(days), updated_at: daysAgo(days) });
+  db.jobs.push(job);
+  db.quotes.push({ id: newId('quote'), job_id: job.id, mechanic_id, towing_company_id: null, line_items: [{ key: 'labor', amount: total }], total, status: 'accepted', created_at: daysAgo(days) });
+  db.reviews.push({ id: newId('review'), job_id: job.id, author_id: driver_id, rating, comment: null });
+};
+pastJob('demo-driver', SIM_MECHANIC_ID, 'electrical', 'Alternatör kayışı koptu.', 4, 6750, 5);
+pastJob('demo-driver', 'sim-mechanic-2', 'brakes', 'Fren balatası değişimi.', 6, 8400, 4);
+pastJob('demo-fleet-driver', 'sim-mechanic-3', 'engine', 'Turbo hortumu patladı.', 9, 10850, 5);
+pastJob('demo-fleet-driver', SIM_MECHANIC_ID, 'tire', 'Lastik değişimi, emniyet şeridinde.', 12, 5800, 4);
+
+// Jobs a demo scenario wants frozen in one state (overdue fleet approval,
+// nobody accepting, …) — simulateCounterparty() leaves these alone.
+export const simPausedJobIds = new Set<string>();
 
 export function findJob(id: string) {
   return db.jobs.find((j) => j.id === id) ?? null;
@@ -223,11 +293,11 @@ export function insertQuote(q: Omit<QuoteRow, 'id' | 'created_at'>): QuoteRow {
 
 const STEP_MS = 4000;
 const SIM_REPAIR_ITEMS: LineItem[] = [
-  { key: 'diagnostic', amount: 45 },
-  { key: 'labor', amount: 110 },
-  { key: 'minorParts', amount: 30 },
+  { key: 'diagnostic', amount: 1500 },
+  { key: 'labor', amount: 4000 },
+  { key: 'minorParts', amount: 1250 },
 ];
-const SIM_TOW_ITEMS: LineItem[] = [{ key: 'labor', amount: 250 }];
+const SIM_TOW_ITEMS: LineItem[] = [{ key: 'labor', amount: 9000 }];
 
 const sum = (items: LineItem[]) => items.reduce((s, i) => s + i.amount, 0);
 
@@ -236,7 +306,7 @@ function due(job: JobRow) {
 }
 
 export function simulateCounterparty(job: JobRow | null, viewer: DemoRole | null): JobRow | null {
-  if (!job || !viewer || !due(job)) return job;
+  if (!job || !viewer || !due(job) || simPausedJobIds.has(job.id)) return job;
   const advance = (patch: Partial<JobRow>) => updateJob(job.id, patch);
   const ts = nowIso();
 
@@ -248,9 +318,9 @@ export function simulateCounterparty(job: JobRow | null, viewer: DemoRole | null
             mechanic_id: SIM_MECHANIC_ID,
             status: job.fleet_id ? 'range_pending_fleet_approval' : 'range_proposed',
             fleet_pending_since: job.fleet_id ? ts : null,
-            price_range_min: 150,
-            price_range_max: 250,
-            range_comment: 'Sounds electrical — likely a loose ground or alternator belt.',
+            price_range_min: 5000,
+            price_range_max: 8500,
+            range_comment: 'Elektrik arızası gibi — muhtemelen gevşek şase bağlantısı ya da alternatör kayışı.',
           });
         }
         insertQuote({
