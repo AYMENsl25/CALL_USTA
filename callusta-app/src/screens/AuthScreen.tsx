@@ -64,7 +64,7 @@ export default function AuthScreen({ navigation, route }: Props) {
   const [docUri, setDocUri] = useState<string | null>(null);
   const [years, setYears] = useState('');
   const [services, setServices] = useState<string[]>([]);
-  const [radius, setRadius] = useState(mechanicAccount.serviceRadiusMi);
+  const [radius, setRadius] = useState(mechanicAccount.serviceRadiusKm);
   const [mobileCapable, setMobileCapable] = useState(mechanicAccount.mobileCapable);
   const [offersTowing, setOffersTowing] = useState(false);
   // §1/§7 towing-company signup fields — deliberately small (free-text
@@ -139,7 +139,7 @@ export default function AuthScreen({ navigation, route }: Props) {
       driverAccount.fleetName = employmentType === 'company-driver' ? fleetName : '';
       driverAccount.fleetDot = employmentType === 'company-driver' ? fleetDot : '';
     } else if (role === 'mechanic') {
-      mechanicAccount.serviceRadiusMi = radius;
+      mechanicAccount.serviceRadiusKm = radius;
       mechanicAccount.mobileCapable = mobileCapable;
     }
     // towing_company has no equivalent local fixture yet — nothing in
@@ -197,7 +197,7 @@ export default function AuthScreen({ navigation, route }: Props) {
       if (mp) {
         Object.assign(mp, {
           services: services.map((s) => s.toLowerCase()),
-          service_radius_mi: radius,
+          service_radius_km: radius,
           mobile_capable: mobileCapable,
           years_experience: years ? Number(years) : null,
           offers_towing: offersTowing,
@@ -210,7 +210,7 @@ export default function AuthScreen({ navigation, route }: Props) {
       const tp = db.towing_company_profiles.find((tc) => tc.id === userId);
       if (tp) {
         Object.assign(tp, {
-          service_area_mi: radius,
+          service_area_km: radius,
           vehicle_types: towVehicleTypes.map((v) => v.toLowerCase()),
           fleet_size: fleetSize ? Number(fleetSize) : null,
           pricing_basis: pricingBasis.trim() || null,
@@ -262,7 +262,7 @@ export default function AuthScreen({ navigation, route }: Props) {
               style={[styles.input, { textAlign }]}
               value={email}
               onChangeText={setEmail}
-              placeholder="you@example.com"
+              placeholder={t('auth.emailPlaceholder')}
               placeholderTextColor={colors.line}
               autoCapitalize="none"
               keyboardType="email-address"
@@ -290,8 +290,8 @@ export default function AuthScreen({ navigation, route }: Props) {
 
           {mode === 'login' && (
             <View style={styles.confirmBanner}>
-              <Text style={styles.confirmTitle}>Demo mode</Text>
-              <Muted>Any email and password logs you in. Use fleet@demo.callusta / demo1234 to try the fleet-driver flow.</Muted>
+              <Text style={styles.confirmTitle}>{t('auth.demoModeTitle')}</Text>
+              <Muted>{t('auth.demoModeBody')}</Muted>
             </View>
           )}
 
@@ -366,17 +366,17 @@ export default function AuthScreen({ navigation, route }: Props) {
               )}
 
               <View style={styles.fieldWrap}>
-                <Text style={[styles.label, { textAlign }]}>Your truck (optional)</Text>
+                <Text style={[styles.label, { textAlign }]}>{t('auth.truckTitle')}</Text>
                 <Text style={[styles.mutedTiny, { textAlign }]}>
-                  So a towing company knows what it's picking up — not required to sign up.
+                  {t('auth.truckNote')}
                 </Text>
                 <View style={[styles.fieldsRow, isRTL && styles.rowReverseWrap]}>
-                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckMake} onChangeText={setTruckMake} placeholder="Make (Freightliner)" placeholderTextColor={colors.line} />
-                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckModel} onChangeText={setTruckModel} placeholder="Model (Cascadia)" placeholderTextColor={colors.line} />
+                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckMake} onChangeText={setTruckMake} placeholder={t('auth.truckMakePlaceholder')} placeholderTextColor={colors.line} />
+                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckModel} onChangeText={setTruckModel} placeholder={t('auth.truckModelPlaceholder')} placeholderTextColor={colors.line} />
                 </View>
                 <View style={[styles.fieldsRow, isRTL && styles.rowReverseWrap]}>
-                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckYear} onChangeText={setTruckYear} placeholder="Year" placeholderTextColor={colors.line} keyboardType="number-pad" />
-                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckPlate} onChangeText={setTruckPlate} placeholder="Plate" placeholderTextColor={colors.line} autoCapitalize="characters" />
+                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckYear} onChangeText={setTruckYear} placeholder={t('auth.truckYearPlaceholder')} placeholderTextColor={colors.line} keyboardType="number-pad" />
+                  <TextInput style={[styles.input, styles.inputHalf, { textAlign }]} value={truckPlate} onChangeText={setTruckPlate} placeholder={t('auth.truckPlatePlaceholder')} placeholderTextColor={colors.line} autoCapitalize="characters" />
                 </View>
               </View>
             </>
@@ -421,7 +421,7 @@ export default function AuthScreen({ navigation, route }: Props) {
                 <View style={[styles.chips, isRTL && styles.rowReverseWrap]}>
                   {serviceRadiusOptions.map((r) => (
                     <Pressable key={r} style={[styles.chip, radius === r && styles.chipSelected]} onPress={() => setRadius(r)}>
-                      <Text style={[styles.chipText, radius === r && styles.chipTextSelected]}>{r} mi</Text>
+                      <Text style={[styles.chipText, radius === r && styles.chipTextSelected]}>{r} km</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -454,22 +454,21 @@ export default function AuthScreen({ navigation, route }: Props) {
               </View>
 
               <View style={styles.fieldWrap}>
-                <Text style={[styles.label, { textAlign }]}>Shop address (if you have one)</Text>
+                <Text style={[styles.label, { textAlign }]}>{t('auth.shopAddress')}</Text>
                 <Text style={[styles.mutedTiny, { textAlign }]}>
-                  Where a towed truck gets delivered to you — leave blank if you're mobile-only. Set once, at your
-                  actual shop, using the button below (no address lookup — this reads your device's own GPS).
+                  {t('auth.shopAddressNote')}
                 </Text>
                 <TextInput
                   style={[styles.input, { textAlign }]}
                   value={shopAddress}
                   onChangeText={setShopAddress}
-                  placeholder="123 Main St, Macon, GA"
+                  placeholder={t('auth.shopAddressPlaceholder')}
                   placeholderTextColor={colors.line}
                 />
                 <Pressable style={styles.locateBtn} onPress={useCurrentLocationAsShop} disabled={locatingShop}>
                   <Check size={14} color={shopCoord ? colors.accentDark : colors.muted} strokeWidth={3} />
                   <Text style={styles.locateBtnText}>
-                    {locatingShop ? 'Getting location…' : shopCoord ? 'Location set — tap to update' : "Use my current location (tap while at your shop)"}
+                    {locatingShop ? t('auth.shopLocating') : shopCoord ? t('auth.shopLocationSet') : t('auth.shopUseLocation')}
                   </Text>
                 </Pressable>
               </View>
@@ -483,7 +482,7 @@ export default function AuthScreen({ navigation, route }: Props) {
                 <View style={[styles.chips, isRTL && styles.rowReverseWrap]}>
                   {serviceRadiusOptions.map((r) => (
                     <Pressable key={r} style={[styles.chip, radius === r && styles.chipSelected]} onPress={() => setRadius(r)}>
-                      <Text style={[styles.chipText, radius === r && styles.chipTextSelected]}>{r} mi</Text>
+                      <Text style={[styles.chipText, radius === r && styles.chipTextSelected]}>{r} km</Text>
                     </Pressable>
                   ))}
                 </View>

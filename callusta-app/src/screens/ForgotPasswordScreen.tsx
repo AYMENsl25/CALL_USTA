@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
                   style={[styles.input, { textAlign }]}
                   value={email}
                   onChangeText={setEmail}
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   placeholderTextColor={colors.line}
                   autoCapitalize="none"
                   keyboardType="email-address"
