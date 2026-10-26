@@ -25,10 +25,15 @@ const PENDING_STATUSES = ["range_pending_fleet_approval", "fleet_approval_pendin
 
 /** Only jobs belonging to the caller's own fleet — the demo-mode stand-in
  * for the RLS policies that scoped this in Supabase. */
-async function ownFleetJob(jobId: string) {
+async function fleetManager() {
   const profile = await getProfile();
+  return profile?.role === "fleet_manager" && profile.fleet_id ? profile : null;
+}
+
+async function ownFleetJob(jobId: string) {
+  const profile = await fleetManager();
   const job = db.jobs.find((j) => j.id === jobId);
-  if (!profile?.fleet_id || !job || job.fleet_id !== profile.fleet_id) return null;
+  if (!profile || !job || job.fleet_id !== profile.fleet_id) return null;
   return { profile, job };
 }
 
@@ -49,14 +54,14 @@ export async function approveFleetJob(jobId: string, status: string) {
     Object.assign(job, { status: "accepted", tow_approved_by: profile.id, tow_decided_at: nowIso });
   }
   if (gate !== "range") {
-    const quote = db.quotes.filter((q) => q.job_id === jobId).at(-1);
+    const quote = db.quotes.filter((q) => q.job_id === jobId && q.status === "pending").at(-1);
     if (quote) quote.status = "accepted";
   }
   revalidatePath("/fleet");
 }
 
 export async function generateFleetInvite() {
-  const profile = await getProfile();
+  const profile = await fleetManager();
   if (!profile?.fleet_id) return;
   const now = new Date();
   db.fleet_invites.unshift({
@@ -88,7 +93,7 @@ export async function declineFleetJob(jobId: string, reason: string) {
 /** Polled by EscalationAlert — ids of this fleet's pending jobs whose
  * driver pressed "notify again" (§23). */
 export async function getEscalatedJobIds(): Promise<string[]> {
-  const profile = await getProfile();
+  const profile = await fleetManager();
   if (!profile?.fleet_id) return [];
   return db.jobs
     .filter((j) => j.fleet_id === profile.fleet_id && j.fleet_escalated_at && PENDING_STATUSES.includes(j.status))

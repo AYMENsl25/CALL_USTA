@@ -80,20 +80,10 @@ export default function EscalationAlert() {
   if (escalatedCount === 0) return null;
 
   return (
-    <div
-      style={{
-        background: "#fef2f2",
-        border: "1px solid #fecaca",
-        color: "#b91c1c",
-        borderRadius: 8,
-        padding: "10px 14px",
-        fontSize: 14,
-        fontWeight: 600,
-      }}
-    >
+    <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
       {escalatedCount === 1
-        ? "1 request has been waiting a while — a driver asked for another look."
-        : `${escalatedCount} requests have been waiting a while — drivers asked for another look.`}
+        ? "1 talep uzun süredir bekliyor — şoför tekrar hatırlattı."
+        : `${escalatedCount} talep uzun süredir bekliyor — şoförler tekrar hatırlattı.`}
     </div>
   );
 }
