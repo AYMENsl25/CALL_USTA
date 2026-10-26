@@ -11,7 +11,7 @@ export async function signIn(_prevState: { error: string | null }, formData: For
 
   const profile = db.profiles.find((p) => p.email.toLowerCase() === email);
   if (!profile || profile.password !== password) {
-    return { error: "Invalid email or password." };
+    return { error: "E-posta veya şifre hatalı." };
   }
 
   await setSessionUserId(profile.id);

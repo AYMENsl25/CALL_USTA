@@ -13,7 +13,7 @@ export async function signUp(
   const password = String(formData.get("password") ?? "");
 
   if (db.profiles.some((p) => p.email.toLowerCase() === email.toLowerCase())) {
-    return { error: "An account with this email already exists.", success: false };
+    return { error: "Bu e-posta adresiyle kayıtlı bir hesap zaten var.", success: false };
   }
   db.profiles.push({ id: newId("user"), email, password, role: "driver", full_name: null, fleet_id: null });
 
