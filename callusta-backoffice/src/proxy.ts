@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/demo/constants";
 
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/signup", "/kvkk"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/kvkk", "/hesap"];
 
 // Next.js 16 renamed `middleware.ts` to `proxy.ts` (same mechanism, new
 // file/export name). Coarse gate only (signed in / not) — which *role* may
