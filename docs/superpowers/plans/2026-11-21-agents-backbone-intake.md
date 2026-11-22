@@ -7,14 +7,14 @@
 **Architecture:** The phone (Expo) records audio and POSTs it to `callusta-backoffice` `/api/agents/intake` over LAN or ngrok. The route runs these steps:
 1. Check the guard: flag, demo token, production refusal and budget.
 2. Transcribe the audio with the swappable transcriber.
-3. Make one Claude structured-output call.
+3. Make one structured-output model call through `callModel` (OpenAI by default, swappable by env var).
 4. Validate the result in code.
 5. Log the run in memory.
 6. Return a draft.
 
 The phone pre-fills HomeScreen and the driver taps confirm. Only then does the existing `requestHelp()` run. There is no agent framework.
 
-**Tech Stack:** Next.js 16.3 route handlers, `@anthropic-ai/sdk`, Python faster-whisper (local STT), Expo 58 + `expo-audio`, TypeScript, assert-based `npx tsx` test scripts (the existing pattern, see `callusta-app/src/lib/money.test.ts`).
+**Tech Stack:** Next.js 16.3 route handlers, plain `fetch` to the OpenAI API (no SDK dependency; the same code talks to any OpenAI-compatible server such as Ollama or Groq), Expo 58 + `expo-audio`, TypeScript, assert-based `npx tsx` test scripts (the existing pattern, see `callusta-app/src/lib/money.test.ts`).
 
 **Spec:** `docs/superpowers/specs/2026-11-06-ai-agents-design.md` (§3, §4, §5.1, §5.4)
 
@@ -26,12 +26,13 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 
 - Everything sits behind `AGENTS_ENABLED` (server) and `EXPO_PUBLIC_AGENTS_ENABLED` (app). Both default off. With the flags off, the app behaves exactly as today.
 - No route writes a job, quote, approval or payment. Agents return drafts. `requestHelp()` runs only after the driver taps confirm.
-- No AI key in the mobile app. `ANTHROPIC_API_KEY` lives only in `callusta-backoffice/.env.local`.
+- No AI key in the mobile app. `OPENAI_API_KEY` (and any `LLM_API_KEY`) lives only in `callusta-backoffice/.env.local`.
 - Every request must carry the header `x-agents-token: <AGENTS_DEMO_TOKEN>`.
 - The routes return 503 when `NODE_ENV=production`. Supabase auth is not wired yet.
 - `AGENT_DAILY_BUDGET_USD` is one global cap. When it is exceeded, return a `fallback` response.
 - Limits: audio ≤ 2 min, text ≤ 2000 chars, end-to-end timeout 20 s, then fallback.
-- Model: `process.env.AGENT_MODEL_INTAKE ?? "claude-opus-5-5"`, effort low, `fallbacks: "default"`. Check `stop_reason` before reading content. Load the `claude-api` skill before writing the Claude call.
+- Model provider: `LLM_PROVIDER=openai` (default) or `openai-compatible` (`LLM_BASE_URL`, `LLM_API_KEY`). Model: `process.env.AGENT_MODEL_INTAKE ?? "gpt-4.1-mini"`; check the current OpenAI model list before relying on a name. Structured output via `response_format: {type:"json_schema", json_schema:{name, strict:true, schema}}`. Check `message.refusal` and `finish_reason` before parsing. The `anthropic` provider from spec §4.3 is **not built** in this plan; add it only if the evaluation asks for it.
+- Speech-to-text: `STT_PROVIDER=openai` (default, `STT_MODEL` default `gpt-4o-mini-transcribe`) or `hosted-whisper` (Groq). Both use the same OpenAI-compatible `/audio/transcriptions` code path. `local-whisper` is deferred to a later plan.
 - `KEEP_AUDIO=false` by default: the audio is never written to disk after transcription.
 - Before writing route handlers, read `callusta-backoffice/node_modules/next/dist/docs/`. Before adding recording, read the Expo 58 `expo-audio` docs.
 - Every new UI string goes in all five locales: `tr`, `en`, `ar`, `ru`, `fa`.
@@ -46,10 +47,9 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 
 ---
 
-### Task 1: Agent guard + SDK install + proxy exclusion
+### Task 1: Agent guard + proxy exclusion
 
 **Files:**
-- Modify: `callusta-backoffice/package.json` (add `@anthropic-ai/sdk`)
 - Modify: `callusta-backoffice/src/proxy.ts` (treat `/api/agents` as public)
 - Create: `callusta-backoffice/src/lib/agents/guard.ts`
 - Create: `callusta-backoffice/.env.example` (or append to it if it exists)
@@ -68,9 +68,9 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
   - `budgetLeft(5, …)` → false
   - unset budget defaults to `"2"`
 - [ ] **Step 2: Run the test.** `npx tsx src/lib/agents/guard.test.ts`. Expect FAIL (module not found).
-- [ ] **Step 3: Implement `guard.ts`.** Compare the token with `crypto.timingSafeEqual`. Add `"/api/agents"` to `PUBLIC_PATHS` in `proxy.ts`. Run `npm i @anthropic-ai/sdk`. Write `.env.example` with these keys: `AGENTS_ENABLED=false`, `AGENTS_DEMO_TOKEN=`, `ANTHROPIC_API_KEY=`, `AGENT_DAILY_BUDGET_USD=2`, `AGENT_MODEL_INTAKE=claude-opus-5-5`, `STT_PROVIDER=local-whisper`, `LOCAL_WHISPER_URL=http://127.0.0.1:8765`, `KEEP_AUDIO=false`.
+- [ ] **Step 3: Implement `guard.ts`.** Compare the token with `crypto.timingSafeEqual`. Add `"/api/agents"` to `PUBLIC_PATHS` in `proxy.ts`. Write `.env.example` with these keys: `AGENTS_ENABLED=false`, `AGENTS_DEMO_TOKEN=`, `LLM_PROVIDER=openai`, `OPENAI_API_KEY=`, `LLM_BASE_URL=`, `LLM_API_KEY=`, `AGENT_DAILY_BUDGET_USD=2`, `AGENT_MODEL_INTAKE=gpt-4.1-mini`, `STT_PROVIDER=openai`, `STT_MODEL=gpt-4o-mini-transcribe`, `GROQ_API_KEY=`, `KEEP_AUDIO=false`.
 - [ ] **Step 4: Run the test.** Expect PASS, plus `npm run lint` clean.
-- [ ] **Step 5: Commit.** `feat(agents): guard, sdk, proxy exclusion`
+- [ ] **Step 5: Commit.** `feat(agents): guard + proxy exclusion`
 
 ### Task 2: Run log (in-memory `agent_runs`) + decision endpoint
 
@@ -84,7 +84,7 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 - Produces: `logRun(r: Omit<AgentRun,'id'|'createdAt'|'humanDecision'>): AgentRun`
 - Produces: `setDecision(id: string, d: 'confirmed'|'edited'|'discarded'): boolean`
 - Produces: `spentTodayUsd(now?: Date): number`
-- Produces: `costUsd(model: string, inTok: number, outTok: number): number` (a price table per model; take the prices from the `claude-api` skill, not from memory)
+- Produces: `costUsd(model: string, inTok: number, outTok: number): number` (a price table per model; take the prices from the provider's current pricing page, not from memory; unknown model gives 0 plus a `price_unknown` flag on the run; local/Ollama models give 0)
 
 - [ ] **Step 1: Write the failing test.**
   - `logRun` returns an id and `humanDecision: null`.
@@ -96,31 +96,29 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 - [ ] **Step 4: Run the test.** Expect PASS.
 - [ ] **Step 5: Commit.** `feat(agents): in-memory run log + decision endpoint`
 
-### Task 3: Transcriber (swappable) + local faster-whisper service
+### Task 3: Providers: `transcribe` + `callModel` (OpenAI default, swappable)
 
 **Files:**
 - Create: `callusta-backoffice/src/lib/agents/transcribe.ts`
-- Create: `callusta-backoffice/stt/whisper_server.py`
-- Create: `callusta-backoffice/stt/README.md` (how to install and start it)
-- Test: `callusta-backoffice/src/lib/agents/transcribe.test.ts`
+- Create: `callusta-backoffice/src/lib/agents/callModel.ts`
+- Test: `callusta-backoffice/src/lib/agents/providers.test.ts`
 
 **Interfaces:**
-- Produces: `transcribe(audio: Blob, hintLanguage?: string): Promise<{ text: string; language: string; confidence?: number; durationSec: number }>`
-- Throws `TranscribeError('too_long'|'provider')`.
+- Produces: `transcribe(audio: Blob, opts: { hintLanguage?: string; durationSec: number }): Promise<{ text: string; language: string; confidence?: number; durationSec: number }>`. Throws `ProviderError('too_long'|'provider'|'http')`. `durationSec` comes from the app's recorder because `gpt-4o-*-transcribe` returns no duration. `language` = the hint, or the provider's value when it returns one.
+- Produces: `callModel(p: { agent: 'intake'|'quote'|'status'; system: string; user: string; schemaName: string; schema: object }): Promise<{ json: unknown; usage: { in: number; out: number }; model: string; refused: boolean }>`. Throws `ProviderError('provider'|'http'|'bad_json')`.
 
-- [ ] **Step 1: Write the failing test.** Stub `fetch`.
-  - With `STT_PROVIDER=local-whisper`, the request goes to `${LOCAL_WHISPER_URL}/transcribe` as multipart and the JSON comes back mapped.
-  - A response with `durationSec > 120` → `too_long`.
-  - An unknown provider → `provider` error.
-  - `hosted-whisper` posts to the Groq OpenAI-compatible endpoint `https://api.groq.com/openai/v1/audio/transcriptions` with `model=whisper-large-v3-turbo` and `response_format=verbose_json`.
-- [ ] **Step 2: Run the test.** `npx tsx src/lib/agents/transcribe.test.ts`. Expect FAIL.
-- [ ] **Step 3: Implement.** `switch (process.env.STT_PROVIDER)`. Skip `openai` and throw `provider` for it (add it if the evaluation picks it).
-  - `whisper_server.py` uses stdlib `http.server` + `faster_whisper.WhisperModel("large-v3-turbo", device="cuda", compute_type="int8_float16")`.
-  - `POST /transcribe` takes multipart `file` and optional `language`, and returns `{text, language, confidence: info.language_probability, durationSec: info.duration}`.
-  - The temp file is deleted in `finally`.
-  - The server binds to `127.0.0.1:8765`.
-- [ ] **Step 4: Run the test.** Expect PASS. Manual check: `python stt/whisper_server.py`, then `curl -F file=@sample.m4a http://127.0.0.1:8765/transcribe` returns Turkish text.
-- [ ] **Step 5: Commit.** `feat(agents): swappable transcriber + local faster-whisper`
+- [ ] **Step 1: Write the failing tests.** Stub `fetch` and capture the request.
+  - `stt_openai`: posts multipart to `https://api.openai.com/v1/audio/transcriptions` with `model=gpt-4o-mini-transcribe`, `Authorization: Bearer $OPENAI_API_KEY`, and `language` when a hint is given. It maps `{text}`.
+  - `stt_groq`: with `STT_PROVIDER=hosted-whisper`, it posts to `https://api.groq.com/openai/v1/audio/transcriptions` with `model=whisper-large-v3-turbo` and `GROQ_API_KEY`.
+  - `stt_too_long`: `durationSec: 121` throws `too_long` without calling `fetch`.
+  - `llm_openai_body`: posts to `https://api.openai.com/v1/chat/completions`. The body has `model` from `AGENT_MODEL_INTAKE` (default `gpt-4.1-mini`), `response_format.type === "json_schema"` and `json_schema.strict === true`. It returns parsed `json` and `usage` from `prompt_tokens`/`completion_tokens`.
+  - `llm_compatible`: with `LLM_PROVIDER=openai-compatible` and `LLM_BASE_URL=http://localhost:11434/v1`, it posts to `http://localhost:11434/v1/chat/completions` using `LLM_MODEL`.
+  - `llm_refusal`: `choices[0].message.refusal` set gives `{refused:true, json:null}`. `finish_reason === "length"` throws `bad_json`.
+  - A non-2xx response throws `http`. The error message never contains the API key.
+- [ ] **Step 2: Run the tests.** `npx tsx src/lib/agents/providers.test.ts`. Expect FAIL.
+- [ ] **Step 3: Implement.** Use plain `fetch` with one `baseUrl`/`key` lookup per provider and a shared POST code path. Unknown provider throws `provider`.
+- [ ] **Step 4: Run the tests.** Expect PASS. Manual check with a real key: a one-off `npx tsx` call to `callModel` with a tiny `{ok:boolean}` schema returns `{ok:true}`.
+- [ ] **Step 5: Commit.** `feat(agents): swappable STT and model providers (OpenAI default)`
 
 ### Task 4: Intake core (prompt, schema, code validation)
 
@@ -130,7 +128,7 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 - Test: `callusta-backoffice/src/lib/agents/intake.test.ts`
 
 **Interfaces:**
-- Consumes: `costUsd` (Task 2).
+- Consumes: `costUsd` (Task 2), `callModel` (Task 3).
 - Produces:
   ```ts
   type SafetyFlag = 'blocking_traffic'|'fire_smoke'|'highway_shoulder'|'injury'|'hazardous_load';
@@ -146,19 +144,19 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
   };
   runIntake(
     input: { text: string; language: string; previous?: IntakeDraft; answers?: string[] },
-    client: { messages: { create(p: unknown): Promise<any> } },
+    model: typeof callModel = callModel,   // tests inject a fake
   ): Promise<{ draft: IntakeDraft; usage: { in: number; out: number }; model: string }>
   ```
 
-- [ ] **Step 1: Write the failing tests.** Use a fake `client` that returns canned JSON.
+- [ ] **Step 1: Write the failing tests.** Use a fake `callModel` that returns canned JSON.
   - `rejects_foreign_subcategory`: `{category:'tire', subcategory:'alternator'}` → `subcategory === null`. An unknown category → both null.
   - `safety_flags_survive`: `safetyFlags:['injury']` → `needs112 === true`. Unknown flag strings are dropped.
   - `followups_capped`: 4 questions → 2. With `previous` + `answers` → 0.
-  - `prompt_has_no_price`: the request body the fake client receives contains `output_config.format` with a JSON schema whose properties include no key matching `/price|amount|cost/`.
-  - `stop_reason_refusal`: when the fake returns `stop_reason: 'refusal'`, it throws `IntakeError('refused')`.
+  - `prompt_has_no_price`: the `schema` the fake `callModel` receives has no property key matching `/price|amount|cost/`.
+  - `stop_reason_refusal`: when the fake returns `refused: true`, it throws `IntakeError('refused')`.
   - `off_topic`: the schema has `offTopic: boolean`. When it is true, it throws `IntakeError('off_topic')`, and the route (Task 5) returns `{status:'fallback', reason:'off_topic'}`. The app then shows the fixed polite refusal (`agent.offTopic`) plus the manual form (spec §4.4).
 - [ ] **Step 2: Run the tests.** `npx tsx src/lib/agents/intake.test.ts`. Expect FAIL.
-- [ ] **Step 3: Implement.** Use one `messages.create` with `model`, effort low, `fallbacks:"default"` and an `output_config.format` JSON schema whose enums come from `issues.ts`. The system prompt is Turkish-first and says:
+- [ ] **Step 3: Implement.** Make one `callModel({agent:'intake', ...})` call with a strict JSON schema whose enums come from `issues.ts`. Strict mode means every property is `required`, nullable ones are typed `["string","null"]`, and `additionalProperties:false`. The system prompt is Turkish-first and says:
   - Extract only. Never invent facts.
   - Ask at most 2 follow-up questions, in the driver's language.
   - `descriptionTr` is a plain Turkish summary for the usta.
@@ -189,7 +187,6 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
   - Wrap transcribe + `runIntake` in `Promise.race` with a 20 s timeout.
   - Every outcome calls `logRun` with status `ok|fallback|error|refused`. `flags` = the safety flags plus `low_confidence` when STT confidence < 0.6.
   - Never echo stack traces.
-  - The `Anthropic` client is constructed once per module.
 - [ ] **Step 2: Verify the route.**
   - With `AGENTS_ENABLED=true` and a key set, run `npm run dev`, then:
     `curl -s -H "x-agents-token: $T" -H "content-type: application/json" -d '{"text":"Gebze gişelerden sonra sağ şeritte kaldım, lastik patladı, arkadan duman yok","language":"tr"}' localhost:3000/api/agents/intake`
@@ -261,8 +258,8 @@ The phone pre-fills HomeScreen and the driver taps confirm. Only then does the e
 
 **Files:**
 - Modify: `docs/turkey/DECISIONS.md`. Add this entry: "2026-11-06: voice-to-quote and job-status assistant added to Phase 1 by founder; AI behind flags (spec 2026-11-06)."
-- Create: `callusta-backoffice/scripts/eval-intake.ts`. It reads `eval/intake/*.json` (`{audioPath|text, expected:{category, canMove, serviceType, safetyFlags}}`), runs transcribe + `runIntake`, and prints category accuracy, safety recall, median latency and cost. It loops over the models given in `--models`.
+- Create: `callusta-backoffice/scripts/eval-intake.ts`. It reads `eval/intake/*.json` (`{audioPath|text, expected:{category, canMove, serviceType, safetyFlags}}`), runs transcribe + `runIntake`, and prints category accuracy, safety recall, median latency and cost. It loops over the models given in `--models`. With `LLM_PROVIDER=openai-compatible` the same script tests a free local model (e.g. Ollama `qwen3:8b`).
 
 - [ ] **Step 1: Implement.** Create the script and 3 hand-written text fixtures (TR tire, RU injury+smoke, AR brakes).
-- [ ] **Step 2: Verify.** `npx tsx scripts/eval-intake.ts --models claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5` prints a table. The injury fixture shows safety recall 100%.
+- [ ] **Step 2: Verify.** `npx tsx scripts/eval-intake.ts --models gpt-4.1-mini,gpt-4.1-nano` prints a table. The injury fixture shows safety recall 100%.
 - [ ] **Step 3: Commit.** `chore(agents): record scope decision + intake eval script`
