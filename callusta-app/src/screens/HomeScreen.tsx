@@ -16,6 +16,8 @@ import { issueCategoryIds, subissueIdsByCategory, IssueCategoryId } from '../dat
 import { jobsRepository } from '../data/jobsRepository';
 import { notify } from '../components/Toast';
 import { useI18n } from '../i18n';
+import { IntakeAssistant } from '../components/IntakeAssistant';
+import { agentsEnabled, mergeDraft, type IntakeDraft } from '../lib/agentsClient';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -91,6 +93,19 @@ export default function HomeScreen({ navigation }: Props) {
   const [videoMimeType, setVideoMimeType] = useState<string | undefined>(undefined);
   const [blockingTraffic, setBlockingTraffic] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Last applied Yol Asistanı draft — its Turkish summary + flags go to the usta.
+  const [agentDraft, setAgentDraft] = useState<IntakeDraft | null>(null);
+  const applyDraft = (d: IntakeDraft) => {
+    const m = mergeDraft({ description, selected, subissue, blockingTraffic, mobility, requestType }, d);
+    setDescription(m.description);
+    setSelected(m.selected);
+    setSubissue(m.subissue);
+    setBlockingTraffic(m.blockingTraffic);
+    setMobility(m.mobility);
+    setRequestType(m.requestType);
+    setDetailsOpen(true);
+    setAgentDraft(d);
+  };
   const { height } = useWindowDimensions();
   const [stageHeight, setStageHeight] = useState(height);
   const sheetTop = Math.min(260, stageHeight * 0.30);
@@ -361,6 +376,8 @@ export default function HomeScreen({ navigation }: Props) {
                 )}
               </>
             )}
+
+            {agentsEnabled() && <IntakeAssistant onApply={applyDraft} />}
 
             <Pressable style={styles.detailsToggle} accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} onPress={() => setDetailsOpen((o) => !o)}>
               <Text style={styles.link}>{detailsOpen ? t('home.hideDetailsLink') : t('home.addDetailsLink')}</Text>
