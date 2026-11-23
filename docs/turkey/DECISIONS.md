@@ -41,6 +41,11 @@ Code review of this batch: [reviews/2026-10-23-codex-code-review.md](reviews/202
 4. **Pilot geography:** FINAL spans Hadımköy–Ankara, the AI plan uses Istanbul–İzmit, the research narrows it further. **Proposed:** configure only verified Tuzla–Gebze–İzmit zones; everything else is an expansion pipeline.
 5. **VKN / ETTN** are not universal requirements. The advisor needs to provide an entity/document matrix.
 
+## AI agents (founder decisions)
+
+- **2026-11-06:** Voice-to-quote (mechanic) and the job-status assistant (driver) were added to Phase 1 alongside Yol Asistanı intake. All AI stays behind `AGENTS_ENABLED` / `EXPO_PUBLIC_AGENTS_ENABLED` (default off), as conflict #1 proposes. Spec: `docs/superpowers/specs/2026-11-06-ai-agents-design.md`.
+- **2026-11-22:** The model and speech-to-text providers can be swapped with `LLM_PROVIDER` / `STT_PROVIDER`. OpenAI is the code default. Development runs on Groq (free tier: `openai/gpt-oss-120b` + `whisper-large-v3-turbo`).
+
 ## Advisor-gated (no code until signed off)
 
 `PAYMENTS_ADVISOR_APPROVED=false`. No PSP integration, card capture, payouts, commission deductions or "paid" states.
