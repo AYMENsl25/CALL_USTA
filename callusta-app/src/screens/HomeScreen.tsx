@@ -239,6 +239,8 @@ export default function HomeScreen({ navigation }: Props) {
     currentRequest.videoUri = videoUri;
     currentRequest.videoMimeType = videoMimeType;
     currentRequest.dropoffAddress = requestType === 'tow_only' ? dropoffAddress.trim() : '';
+    currentRequest.descriptionTr = agentDraft?.descriptionTr || undefined;
+    currentRequest.safetyFlags = agentDraft?.safetyFlags.length ? agentDraft.safetyFlags : undefined;
     setSubmitting(true);
     try {
       // requestHelp() uploads any attached photo/video to Storage and
