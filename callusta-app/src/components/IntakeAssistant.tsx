@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { Button } from './ui';
+import { AgentBadge, Mic } from './Icon';
 import { notify } from './Toast';
 import { colors, fonts, radii } from '../theme';
 import { useI18n } from '../i18n';
@@ -124,8 +125,13 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
 
   return (
     <View style={s.card}>
-      <Text style={[s.title, align]}>{t('agent.title')}</Text>
-      <Text style={[s.muted, align]}>{t('agent.hint')}</Text>
+      <View style={[s.head, isRTL && s.rowRev]}>
+        <AgentBadge size={34} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.title, align]}>{t('agent.title')}</Text>
+          <Text style={[s.muted, align]}>{t('agent.hint')}</Text>
+        </View>
+      </View>
       {showConsent && <Text style={[s.tiny, align]}>{t('agent.consent')}</Text>}
 
       {/* Safety first: 112 before anything else (spec §5.1 step 6). */}
@@ -145,7 +151,10 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
             accessibilityLabel={t('agent.hold')}
             style={[s.mic, phase === 'recording' && s.micOn]}
           >
-            <Text style={s.micText}>{phase === 'recording' ? `${t('agent.recording')} ${Math.round(recState.durationMillis / 1000)}s` : `🎙  ${t('agent.hold')}`}</Text>
+            <View style={[s.head, isRTL && s.rowRev]}>
+              <Mic size={20} color="#fff" />
+              <Text style={s.micText}>{phase === 'recording' ? `${t('agent.recording')} ${Math.round(recState.durationMillis / 1000)}s` : t('agent.hold')}</Text>
+            </View>
           </Pressable>
           {phase === 'idle' && (
             <View style={[s.row, isRTL && s.rowRev]}>
@@ -205,6 +214,7 @@ const s = StyleSheet.create({
   micOn: { backgroundColor: colors.accent },
   micText: { fontFamily: fonts.bodyBold, color: '#fff', fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowRev: { flexDirection: 'row-reverse' },
   input: { flex: 1, borderColor: colors.line, borderWidth: 1, borderRadius: radii.sm, paddingHorizontal: 10, paddingVertical: 8, fontFamily: fonts.body, color: colors.ink, backgroundColor: colors.paper },
   gap: { gap: 6 },
