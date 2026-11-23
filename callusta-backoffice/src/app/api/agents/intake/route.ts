@@ -30,7 +30,9 @@ export async function POST(request: Request) {
   const input = await parse(request);
   if (!input) return Response.json({ error: "bad_request" }, { status: 400 });
   const answersLen = (input.answers ?? []).join("").length;
-  if ((input.text?.length ?? 0) + answersLen > MAX_TEXT) return Response.json({ status: "fallback", reason: "too_long" });
+  // previous is client-sent (demo) — count it too so it can't bypass the cap (review I-5).
+  const previousLen = input.previous ? JSON.stringify(input.previous).length : 0;
+  if ((input.text?.length ?? 0) + answersLen > MAX_TEXT || previousLen > MAX_TEXT * 2) return Response.json({ status: "fallback", reason: "too_long" });
 
   const started = Date.now();
   let transcript = input.text ?? "";

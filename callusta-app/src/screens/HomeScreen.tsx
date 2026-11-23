@@ -195,6 +195,7 @@ export default function HomeScreen({ navigation }: Props) {
 
   const selectCategory = (c: IssueCategoryId) => {
     setSelected((s) => (s === c ? null : c));
+    setAgentDraft(null); // driver edited by hand: usta sees their words (review I-4)
     setSubissue(null);
   };
 
@@ -246,6 +247,7 @@ export default function HomeScreen({ navigation }: Props) {
       // requestHelp() uploads any attached photo/video to Storage and
       // writes the real paths onto the job row (jobs.photos/videos).
       await jobsRepository.requestHelp();
+      setAgentDraft(null);
       navigation.navigate('Matching');
     } catch {
       notify(t('auth.genericError'));
@@ -368,7 +370,7 @@ export default function HomeScreen({ navigation }: Props) {
                         <Pressable
                           key={s}
                           style={[styles.subPill, subissue === s && styles.subPillSelected]}
-                          onPress={() => setSubissue((cur) => (cur === s ? null : s))}
+                          onPress={() => { setSubissue((cur) => (cur === s ? null : s)); setAgentDraft(null); }}
                         >
                           <Text style={[styles.subPillText, subissue === s && styles.subPillTextSelected]}>{t(`issue.${selected}.${s}`)}</Text>
                         </Pressable>
@@ -391,7 +393,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <TextInput
                   style={[styles.textArea, { textAlign: isRTL ? 'right' : 'left' }]}
                   value={description}
-                  onChangeText={setDescription}
+                  onChangeText={(v) => { setDescription(v); setAgentDraft(null); }}
                   placeholder={t('home.descriptionPlaceholder')}
                   placeholderTextColor={colors.line}
                   multiline

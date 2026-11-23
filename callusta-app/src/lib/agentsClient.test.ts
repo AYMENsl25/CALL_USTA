@@ -38,6 +38,13 @@ async function main() {
   assert.deepEqual(await postIntake({ text: 'x', language: 'tr' }, 50), { status: 'fallback', reason: 'network' });
   globalThis.fetch = (() => Promise.resolve(new Response('{"error":"unauthorized"}', { status: 401 }))) as unknown as typeof fetch;
   assert.deepEqual(await postIntake({ text: 'x', language: 'tr' }, 50), { status: 'fallback', reason: 'network' });
+  // review I-2: never overwrite what the driver picked
+  const picked = mergeDraft({ ...form, selected: 'engine', subissue: 'overheating', requestType: 'tow_only' }, { ...draft, category: 'tire', subcategory: 'blowout', serviceType: 'tow_and_repair' });
+  assert.equal(picked.selected, 'engine');
+  assert.equal(picked.subissue, 'overheating');
+  assert.equal(picked.requestType, 'tow_only');
+  // AI category with no sub keeps an empty sub empty
+  assert.equal(mergeDraft(form, { ...draft, subcategory: null }).subissue, null);
   console.log('agentsClient: all passed');
 }
 main().catch((e) => { console.error(e); throw e; });

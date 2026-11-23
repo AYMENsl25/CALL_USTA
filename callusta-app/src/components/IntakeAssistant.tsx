@@ -1,7 +1,7 @@
 // Yol Asistanı — driver voice/text intake (agents spec §5.1). Produces a
 // DRAFT only: "Use this" fills the Home form; the driver still taps the
 // normal REQUEST HELP button, which is the real confirm.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { Button } from './ui';
@@ -26,6 +26,20 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
   const [draft, setDraft] = useState<IntakeDraft | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [showConsent, setShowConsent] = useState(!consentSeen);
+  const [micOk, setMicOk] = useState<boolean | null>(null);
+  // Set on press-out; checked after startRec's awaits so a quick tap can't
+  // leave the mic running (review I-1).
+  const releasedRef = useRef(false);
+  const durRef = useRef(0);
+  if (recState.isRecording) durRef.current = recState.durationMillis;
+
+  // Ask once when the card appears, not inside press-in: the OS dialog would
+  // steal the touch and the press-out would never come.
+  useEffect(() => {
+    AudioModule.requestRecordingPermissionsAsync().then((p) => setMicOk(p.granted), () => setMicOk(false));
+  }, []);
+
+  const failed = () => { notify(t('agent.fallback')); setPhase('idle'); };
 
   const handle = (r: IntakeResponse) => {
     if (r.status !== 'ok') {
@@ -41,18 +55,29 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
   const startRec = async () => {
     consentSeen = true;
     setShowConsent(false);
-    const perm = await AudioModule.requestRecordingPermissionsAsync();
-    if (!perm.granted) { notify(t('agent.micDenied')); return; }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record({ forDuration: MAX_MS / 1000 });
-    setPhase('recording');
+    if (!micOk) { notify(t('agent.micDenied')); return; }
+    releasedRef.current = false;
+    durRef.current = 0;
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record({ forDuration: MAX_MS / 1000 });
+      if (releasedRef.current) { await recorder.stop(); setPhase('idle'); return; }
+      setPhase('recording');
+    } catch {
+      failed();
+    }
   };
 
   const stopRec = async () => {
+    releasedRef.current = true;
     if (phase !== 'recording') return;
-    const durationSec = Math.round(recState.durationMillis / 1000);
-    await recorder.stop();
+    const durationSec = Math.round(durRef.current / 1000);
+    try {
+      if (recorder.isRecording) await recorder.stop();
+    } catch {
+      return failed();
+    }
     if (!recorder.uri || durationSec < 1) { setPhase('idle'); return; }
     setPhase('thinking');
     const fd = new FormData();
@@ -62,6 +87,12 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
     fd.append('durationSec', String(durationSec));
     handle(await postIntake(fd));
   };
+
+  // The 120 s forDuration cap stops the recorder on its own: upload then too.
+  useEffect(() => {
+    if (phase === 'recording' && !recState.isRecording && durRef.current > 0) stopRec();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recState.isRecording]);
 
   const sendText = async () => {
     if (!text.trim()) return;
@@ -74,7 +105,7 @@ export function IntakeAssistant({ onApply }: { onApply: (draft: IntakeDraft) => 
     setPhase('thinking');
     const r = await postIntake({ text: text || draft.descriptionOriginal, language: lang, previous: draft, answers: [answer.trim()] });
     // A failed merge keeps the first draft rather than losing it.
-    if (r.status === 'ok') handle(r); else setPhase('summary');
+    if (r.status === 'ok') handle(r); else { notify(t('agent.fallback')); setPhase('summary'); }
   };
 
   const apply = () => {

@@ -78,21 +78,9 @@ ${SUBS_TEXT}
 const pick = <T extends string>(v: unknown, allowed: readonly T[], dflt: T): T => (allowed.includes(v as T) ? (v as T) : dflt);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-export async function runIntake(
-  input: { text: string; language: string; previous?: IntakeDraft; answers?: string[] },
-  model: typeof callModel = callModel,
-): Promise<{ draft: IntakeDraft; usage: { in: number; out: number }; model: string }> {
-  const merge = !!(input.previous && input.answers);
-  let user = `Uygulama dili: ${input.language}\n<driver_message>\n${input.text}\n</driver_message>`;
-  if (merge) {
-    user += `\nÖnceki taslak: ${JSON.stringify(input.previous)}\nŞoförün takip sorularına cevapları:\n<driver_message>\n${input.answers!.join("\n")}\n</driver_message>\nTaslağı bu cevaplarla güncelle. Yeni soru sorma.`;
-  }
-  const r = await model({ agent: "intake", system: SYSTEM, user, schemaName: "intake_draft", schema: SCHEMA });
-  if (r.refused) throw new IntakeError("refused");
-  const j = (r.json ?? {}) as Record<string, unknown>;
-  if (j.offTopic === true) throw new IntakeError("off_topic");
-
-  // Validation in code — never trust the model's enums (Review Focus #1, #3, #5).
+/** Validation in code — never trust model enums or a client-sent draft
+ * (Review Focus #1, #3, #5; review I-5). */
+function normalize(j: Record<string, unknown>, fallbackText: string): IntakeDraft {
   const category = issueCategoryIds.includes(j.category as IssueCategoryId) ? (j.category as IssueCategoryId) : null;
   const subcategory = category && subissueIdsByCategory[category].includes(j.subcategory as string) ? (j.subcategory as string) : null;
   const safetyFlags = strs(j.safetyFlags).filter((f): f is SafetyFlag => SAFETY_FLAGS.includes(f as SafetyFlag));
@@ -100,20 +88,51 @@ export async function runIntake(
   const truckDetails = td && typeof td === "object"
     ? Object.fromEntries(Object.entries(td).filter(([k, v]) => ["make", "model", "plate"].includes(k) && typeof v === "string" && v))
     : null;
-
-  const draft: IntakeDraft = {
+  return {
     category,
     subcategory,
     descriptionTr: typeof j.descriptionTr === "string" ? j.descriptionTr : "",
-    descriptionOriginal: typeof j.descriptionOriginal === "string" ? j.descriptionOriginal : input.text,
+    descriptionOriginal: typeof j.descriptionOriginal === "string" ? j.descriptionOriginal : fallbackText,
     canMove: pick(j.canMove, CAN_MOVE, "unknown"),
     serviceType: pick(j.serviceType, SERVICE, "repair"),
     safetyFlags,
     landmark: typeof j.landmark === "string" && j.landmark ? j.landmark : null,
     truckDetails: truckDetails && Object.keys(truckDetails).length ? truckDetails : null,
     uncertainFields: strs(j.uncertainFields),
-    followUpQuestions: merge ? [] : strs(j.followUpQuestions).slice(0, 2),
+    followUpQuestions: strs(j.followUpQuestions).slice(0, 2),
     needs112: safetyFlags.includes("injury") || safetyFlags.includes("fire_smoke"),
   };
+}
+
+export async function runIntake(
+  input: { text: string; language: string; previous?: IntakeDraft; answers?: string[] },
+  model: typeof callModel = callModel,
+): Promise<{ draft: IntakeDraft; usage: { in: number; out: number }; model: string }> {
+  const previous = input.previous && input.answers?.length ? normalize(input.previous as unknown as Record<string, unknown>, input.text) : null;
+  let user = `Uygulama dili: ${input.language}
+<driver_message>
+${input.text}
+</driver_message>`;
+  if (previous) {
+    user += `
+Önceki taslak: ${JSON.stringify(previous)}
+Şoförün takip sorularına cevapları:
+<driver_message>
+${input.answers!.join("\n")}
+</driver_message>
+Taslağı bu cevaplarla güncelle. Yeni soru sorma.`;
+  }
+  const r = await model({ agent: "intake", system: SYSTEM, user, schemaName: "intake_draft", schema: SCHEMA });
+  if (r.refused) throw new IntakeError("refused");
+  const j = (r.json ?? {}) as Record<string, unknown>;
+  if (j.offTopic === true) throw new IntakeError("off_topic");
+
+  const draft = normalize(j, input.text);
+  if (previous) {
+    // A merge can add safety flags but never drop one (review I-3).
+    draft.safetyFlags = [...new Set([...previous.safetyFlags, ...draft.safetyFlags])];
+    draft.needs112 = draft.safetyFlags.includes("injury") || draft.safetyFlags.includes("fire_smoke");
+    draft.followUpQuestions = [];
+  }
   return { draft, usage: r.usage, model: r.model };
 }

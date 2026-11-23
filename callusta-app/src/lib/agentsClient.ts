@@ -79,10 +79,11 @@ export function mergeDraft(form: HomeForm, d: IntakeDraft): HomeForm {
   const said = d.descriptionOriginal.trim();
   return {
     description: form.description.trim() ? (said ? `${form.description}\n${said}` : form.description) : said,
-    selected: d.category ?? form.selected,
-    subissue: d.category ? d.subcategory : form.subissue,
+    // Fill only what the driver left empty/default (review I-2).
+    selected: form.selected ?? d.category,
+    subissue: form.selected ? form.subissue : d.subcategory,
     blockingTraffic: form.blockingTraffic || d.safetyFlags.includes('blocking_traffic'),
     mobility: d.canMove === 'no' ? 'immobile' : form.mobility,
-    requestType: d.serviceType !== 'repair' ? d.serviceType : form.requestType,
+    requestType: form.requestType === 'repair' ? d.serviceType : form.requestType,
   };
 }
