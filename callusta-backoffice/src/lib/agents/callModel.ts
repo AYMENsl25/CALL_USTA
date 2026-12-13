@@ -33,6 +33,7 @@ export async function runChain<E extends { id: string }, T>(chain: E[], attempt:
 export const _resetBreaker = () => openUntil.clear();
 
 /** POST and parse JSON with a hard timeout covering headers and body. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- provider JSON is untyped; callers narrow it
 export async function postJson(url: string, init: RequestInit, ms: number, label: string): Promise<any> {
   try {
     const res = await fetch(url, { method: "POST", ...init, signal: AbortSignal.timeout(ms) });
