@@ -46,20 +46,21 @@ export function spentTodayUsd(now: Date = new Date()): number {
   return _runs.filter((r) => r.createdAt.toDateString() === day).reduce((s, r) => s + r.costUsd, 0);
 }
 
-// USD per 1M tokens [input, output]. Groq rates from groq.com/pricing
-// (checked 2026-11-23). OpenAI rates: verify on openai.com/api/pricing
-// before relying on the budget cap with LLM_PROVIDER=openai.
+// USD per 1M tokens [input, output]. gpt-oss-120b: production-plan.md
+// (section 3, "$0.33 / $0.71 per 1M"); other Groq rates from groq.com/pricing (2026-11-23).
+// OpenAI rates: verify on openai.com/api/pricing before relying on the cap.
 const PRICES: Record<string, [number, number]> = {
-  "openai/gpt-oss-120b": [0.15, 0.6],
+  "openai/gpt-oss-120b": [0.33, 0.71],
   "openai/gpt-oss-20b": [0.075, 0.3],
   "gpt-4.1-mini": [0.4, 1.6],
   "gpt-4.1-nano": [0.1, 0.4],
 };
+// Unknown models are priced high so the budget cap fails safe (caller still flags `price_unknown`).
+const UNKNOWN_PRICE: [number, number] = [5, 15];
 
-/** Unknown or local models cost 0 (caller flags `price_unknown`). */
 export function costUsd(model: string, inTok: number, outTok: number): number {
-  const p = PRICES[model];
-  return p ? (inTok * p[0] + outTok * p[1]) / 1_000_000 : 0;
+  const p = PRICES[model] ?? UNKNOWN_PRICE;
+  return (inTok * p[0] + outTok * p[1]) / 1_000_000;
 }
 
 export function priceKnown(model: string): boolean {

@@ -24,6 +24,6 @@ assert.equal(spentTodayUsd(now), 0.75);
 assert.equal(_runs.some((x) => x.id === "old91"), false);
 assert.equal(_runs.some((x) => x.id === "old1"), true);
 
-assert.equal(costUsd("unknown-model", 1000, 1000), 0);
+assert.equal(costUsd("unknown-model", 1_000_000, 1_000_000), 20);
 assert.ok(costUsd("gpt-4.1-mini", 1_000_000, 0) > 0);
 console.log("runLog: all passed");
