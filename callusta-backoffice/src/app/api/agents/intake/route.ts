@@ -1,5 +1,5 @@
-import { checkGuard, budgetLeft } from "@/lib/agents/guard";
-import { logRun, spentTodayUsd, costUsd, priceKnown } from "@/lib/agents/runLog";
+import { checkGuard } from "@/lib/agents/guard";
+import { getStore, costUsd, priceKnown } from "@/lib/agents/runLog";
 import { transcribe } from "@/lib/agents/transcribe";
 import { runIntake, IntakeError, type IntakeDraft } from "@/lib/agents/intake";
 import { maskPii } from "@/lib/agents/mask";
@@ -24,9 +24,12 @@ async function parse(request: Request): Promise<Parsed | null> {
 }
 
 export async function POST(request: Request) {
-  const g = checkGuard(request.headers);
+  const g = await checkGuard(request.headers);
   if (!g.ok) return Response.json({ error: g.reason }, { status: g.status });
-  if (!budgetLeft(spentTodayUsd())) return Response.json({ status: "fallback", reason: "budget" });
+  const store = getStore();
+  // Rate limit -> 429; daily quota -> 200 fallback (the app falls back to the manual form either way).
+  if (!(await store.rateLimit(g.userId, "intake", 60, 5))) return Response.json({ status: "fallback", reason: "rate_limit" }, { status: 429 });
+  if (!(await store.consumeQuota(g.userId, "intake", 0))) return Response.json({ status: "fallback", reason: "quota" });
 
   const input = await parse(request);
   if (!input) return Response.json({ error: "bad_request" }, { status: 400 });
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
   let transcript = input.text ?? "";
   let language = input.language;
   let confidence: number | undefined;
-  const base = { agent: "intake" as const, userId: null, jobId: null, inputKind: input.audio ? ("audio" as const) : ("text" as const) };
+  const base = { agent: "intake" as const, userId: g.userId, jobId: null, inputKind: input.audio ? ("audio" as const) : ("text" as const) };
 
   try {
     const work = (async () => {
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
     const flags: string[] = [...r.draft.safetyFlags];
     if (confidence !== undefined && confidence < 0.6) flags.push("low_confidence");
     if (!priceKnown(r.model)) flags.push("price_unknown");
-    const run = logRun({
+    const run = await store.log({
       ...base, transcript, language, model: r.model, outputJson: r.draft, flags, latencyMs: Date.now() - started,
       inputTokens: r.usage.in, outputTokens: r.usage.out, costUsd: costUsd(r.model, r.usage.in, r.usage.out), status: "ok",
     });
@@ -70,7 +73,7 @@ export async function POST(request: Request) {
           : e instanceof Error && e.message === "timeout" ? "timeout" : "error";
     const status = reason === "refused" || reason === "off_topic" ? "refused" : reason === "timeout" || reason === "too_long" ? "fallback" : "error";
     if (status === "error") console.error("[agents/intake]", e instanceof Error ? e.message : e);
-    const run = logRun({
+    const run = await store.log({
       ...base, transcript, language, model: "", outputJson: null, flags: [], latencyMs: Date.now() - started,
       inputTokens: 0, outputTokens: 0, costUsd: 0, status,
     });

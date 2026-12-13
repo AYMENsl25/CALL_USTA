@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/demo/constants";
 
-// /api/agents is called by the phone app (no cookie); it has its own token
+// /api/agents is called by the phone app (no cookie); it has its own bearer-JWT
 // guard in src/lib/agents/guard.ts.
 const PUBLIC_PATHS = ["/login", "/forgot-password", "/kvkk", "/hesap", "/api/agents"];
 
