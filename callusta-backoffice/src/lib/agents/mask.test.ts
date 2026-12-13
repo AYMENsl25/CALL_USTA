@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { maskPii } from "./mask";
 
-for (const p of ["34 ABC 123", "06A1234", "34abc123", "34 abc 123", "81 AB 12", "01 ABC 1234", "35 A 1234"])
+for (const p of ["34 ABC 123", "06A1234", "34abc123", "34 abc 123", "81 AB 12", "01 ABC 1234", "35 A 1234", "06 A 1234"])
   assert.equal(maskPii(`aracım ${p} yolda kaldı`), "aracım [PLAKA] yolda kaldı", p);
 
-for (const p of ["+90 532 123 45 67", "0532 123 45 67", "5321234567", "0212 555 11 22", "0 (532) 123-45-67", "+905321234567", "532-123-45-67"])
+for (const p of ["+90 532 123 45 67", "0532 123 45 67", "5321234567", "0212 555 11 22", "0 (532) 123-45-67", "+905321234567", "532-123-45-67", "(0212) 555 12 34"])
   assert.equal(maskPii(`ara ${p} lütfen`), "ara [TEL] lütfen", p);
 
 assert.equal(maskPii("tc 10000000146 dir"), "tc [TCKN] dir");

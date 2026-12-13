@@ -109,16 +109,17 @@ export async function runIntake(
   model: typeof callModel = callModel,
 ): Promise<{ draft: IntakeDraft; usage: { in: number; out: number }; model: string }> {
   const previous = input.previous && input.answers?.length ? normalize(input.previous as unknown as Record<string, unknown>, input.text) : null;
-  let user = `Uygulama dili: ${input.language}
+  const esc = (t: string) => t.replace(/[<>]/g, ""); // user text can't close <driver_message>
+  let user = `Uygulama dili: ${esc(input.language)}
 <driver_message>
-${input.text}
+${esc(input.text)}
 </driver_message>`;
   if (previous) {
     user += `
 Önceki taslak: ${JSON.stringify(previous)}
 Şoförün takip sorularına cevapları:
 <driver_message>
-${input.answers!.join("\n")}
+${esc(input.answers!.join("\n"))}
 </driver_message>
 Taslağı bu cevaplarla güncelle. Yeni soru sorma.`;
   }

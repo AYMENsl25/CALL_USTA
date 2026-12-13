@@ -2,7 +2,7 @@
 const L = "A-Za-zÇĞİÖŞÜçğıöşü";
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[A-Za-z]{2,}/g;
 // optional +90/0090/90, optional trunk 0, area/operator 2xx-5xx, then 3-2-2 digits; any space/dash/paren/dot between.
-const PHONE = /(?<![\d+])(?:(?:\+|00)?90[\s\-.]*)?(?:0\s?)?\(?[2-5]\d{2}\)?[\s\-.]*\d{3}[\s\-.]*\d{2}[\s\-.]*\d{2}(?!\d)/g;
+const PHONE = /(?<![\d+])(?:(?:\+|00)?90[\s\-.]*)?\(?(?:0\s?)?\(?[2-5]\d{2}\)?[\s\-.]*\d{3}[\s\-.]*\d{2}[\s\-.]*\d{2}(?!\d)/g;
 const TCKN = /(?<!\d)[1-9]\d{10}(?!\d)/g;
 // province 01-81, 1-3 letters, 2-4 digits; unit words like "20 km 100" are excluded.
 // ponytail: unit blacklist is a heuristic, a plate-like "34 TON 500" stays unmasked; extend the list if it shows up.
