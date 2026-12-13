@@ -1,5 +1,6 @@
 import { checkGuard, budgetLeft } from "@/lib/agents/guard";
 import { logRun, spentTodayUsd } from "@/lib/agents/runLog";
+import { maskPii } from "@/lib/agents/mask";
 import { transcribe } from "@/lib/agents/transcribe";
 
 // Speech-to-text only — the usta's short voice reply in hands-free mode
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const started = Date.now();
   try {
     const t = await transcribe(audio, { hintLanguage: String(fd?.get("language") ?? "tr"), durationSec: Number(fd?.get("durationSec") ?? 0) });
-    logRun({ agent: "handsfree", userId: null, jobId: null, inputKind: "audio", transcript: t.text, language: t.language, model: "", outputJson: null, flags: [], latencyMs: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, status: "ok" });
+    logRun({ agent: "handsfree", userId: null, jobId: null, inputKind: "audio", transcript: maskPii(t.text), language: t.language, model: "", outputJson: null, flags: [], latencyMs: Date.now() - started, inputTokens: 0, outputTokens: 0, costUsd: 0, status: "ok" });
     return Response.json({ status: "ok", text: t.text });
   } catch (e) {
     console.error("[agents/transcribe]", e instanceof Error ? e.message : e);

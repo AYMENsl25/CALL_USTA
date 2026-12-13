@@ -2,6 +2,7 @@ import { checkGuard, budgetLeft } from "@/lib/agents/guard";
 import { logRun, spentTodayUsd, costUsd, priceKnown } from "@/lib/agents/runLog";
 import { transcribe } from "@/lib/agents/transcribe";
 import { runIntake, IntakeError, type IntakeDraft } from "@/lib/agents/intake";
+import { maskPii } from "@/lib/agents/mask";
 import { ProviderError } from "@/lib/agents/providerError";
 
 const MAX_TEXT = 2000;
@@ -19,7 +20,7 @@ async function parse(request: Request): Promise<Parsed | null> {
   }
   const b = await request.json().catch(() => null);
   if (!b || typeof b.text !== "string") return null;
-  return { text: b.text, durationSec: 0, language: typeof b.language === "string" ? b.language : "tr", previous: b.previous, answers: Array.isArray(b.answers) ? b.answers.map(String) : undefined };
+  return { text: maskPii(b.text), durationSec: 0, language: typeof b.language === "string" ? b.language : "tr", previous: b.previous, answers: Array.isArray(b.answers) ? b.answers.map((a: unknown) => maskPii(String(a))) : undefined };
 }
 
 export async function POST(request: Request) {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       if (input.audio) {
         // KEEP_AUDIO=false: the blob is only held in memory for this request.
         const t = await transcribe(input.audio, { hintLanguage: input.language, durationSec: input.durationSec });
-        transcript = t.text;
+        transcript = maskPii(t.text);
         language = t.language;
         confidence = t.confidence;
       }

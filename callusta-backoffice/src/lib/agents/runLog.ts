@@ -30,7 +30,7 @@ export function logRun(r: Omit<AgentRun, "id" | "createdAt" | "humanDecision">):
   const run: AgentRun = { ...r, id: crypto.randomUUID(), humanDecision: null, createdAt: new Date() };
   _runs.push(run);
   // Dev trace: one line per run so a failing phone test is visible in the server log.
-  if (process.env.NODE_ENV !== "production") console.log(`[agents] ${r.agent} ${r.inputKind} ${r.status} ${r.latencyMs}ms "${(r.transcript ?? "").slice(0, 80)}"`);
+  if (process.env.NODE_ENV !== "production") console.log(`[agents] ${r.agent} ${r.inputKind} ${r.status} ${r.latencyMs}ms`);
   return run;
 }
 
