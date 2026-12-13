@@ -61,6 +61,16 @@ const base: NewRun = {
   assert.equal(await pg.rateLimit("u1", "intake", 60, 5), true);
   assert.deepEqual(JSON.parse(seen.at(-1)!.body), { p_uid: "u1", p_key: "intake", p_window_seconds: 60, p_max: 5 });
 
+  reply = () => Response.json(1.25);
+  assert.equal(await pg.spentTodayUsd(), 1.25);
+  assert.equal(seen.at(-1)!.url, "https://x.supabase.co/rest/v1/rpc/rpc_spent_today_usd");
+  reply = () => new Response("x", { status: 500 });
+  await assert.rejects(pg.spentTodayUsd());
+  const m = createMemoryStore();
+  await m.log(base);
+  await m.log({ ...base, costUsd: 0.25 });
+  assert.equal(await m.spentTodayUsd(), 0.75);
+
   assert.equal(costUsd("unknown-model", 1_000_000, 1_000_000), 20);
   assert.ok(costUsd("gpt-4.1-mini", 1_000_000, 0) > 0);
   console.log("runLog: all passed");

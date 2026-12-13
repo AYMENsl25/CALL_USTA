@@ -33,6 +33,8 @@ export type RunStore = {
   consumeQuota(userId: string, kind: QuotaKind, cost: number): Promise<boolean>;
   /** false once the user exceeded `max` hits in the window. */
   rateLimit(userId: string, key: string, windowS: number, max: number): Promise<boolean>;
+  /** Sum of cost_usd of all runs since the start of the UTC day (global kill switch). */
+  spentTodayUsd(): Promise<number>;
 };
 
 const RETENTION_MS = 30 * 86400_000; // matches the pg_cron retention in 0025
@@ -70,6 +72,10 @@ export function createMemoryStore(): RunStore & { runs: AgentRun[] } {
       quota.set(k, n + 1);
       return true;
     },
+    async spentTodayUsd() {
+      const day = new Date().toISOString().slice(0, 10);
+      return runs.filter((r) => r.createdAt.toISOString().slice(0, 10) === day).reduce((a, r) => a + r.costUsd, 0);
+    },
     async rateLimit(userId, key, windowS, max) {
       const k = `${userId}:${key}`;
       const start = Math.floor(Date.now() / 1000 / windowS) * windowS;
@@ -84,11 +90,12 @@ export function createMemoryStore(): RunStore & { runs: AgentRun[] } {
 
 export function createPgStore(url: string, serviceKey: string): RunStore {
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
-  const rpc = async (fn: string, args: object): Promise<boolean> => {
+  const rpcRaw = async (fn: string, args: object): Promise<unknown> => {
     const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: "POST", headers, body: JSON.stringify(args), signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`${fn} ${res.status}`);
-    return (await res.json()) === true;
+    return res.json();
   };
+  const rpc = async (fn: string, args: object): Promise<boolean> => (await rpcRaw(fn, args)) === true;
   return {
     async log(r) {
       const run: AgentRun = { ...r, id: crypto.randomUUID(), humanDecision: null, createdAt: new Date() };
@@ -117,6 +124,11 @@ export function createPgStore(url: string, serviceKey: string): RunStore {
       });
       if (!res.ok) return false; // e.g. malformed uuid -> 400
       return ((await res.json()) as unknown[]).length > 0;
+    },
+    async spentTodayUsd() {
+      const n = Number(await rpcRaw("rpc_spent_today_usd", {}));
+      if (!Number.isFinite(n)) throw new Error("rpc_spent_today_usd bad value"); // fail closed
+      return n;
     },
     consumeQuota: (userId, kind, cost) => rpc("rpc_consume_ai_quota", { p_uid: userId, p_kind: kind, p_cost: cost }),
     rateLimit: (userId, key, windowS, max) => rpc("rpc_rate_limit_hit", { p_uid: userId, p_key: key, p_window_seconds: windowS, p_max: max }),
