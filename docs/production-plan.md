@@ -114,7 +114,7 @@ When a user's quota runs out, the agent routes return `{status:"fallback",reason
 
 | Need | Pick | Free limit / catch |
 |---|---|---|
-| Web + BFF hosting | **Cloudflare Workers via OpenNext** | Commercial use is OK, no cold starts. Workers have a 3 MB bundle limit and 10 ms CPU limit on the free plan, so test the build first. **Fallback: Render free** (Frankfurt). It sleeps after 15 minutes idle; UptimeRobot can ping it to keep it awake. Vercel Hobby is **non-commercial**, so use it for previews only. |
+| Web + BFF hosting | **Cloudflare Workers via OpenNext** | Commercial use is OK, no cold starts. Workers Free: 100,000 requests per day, 10 ms CPU per request, and a 64 MiB uncompressed bundle limit with no compressed limit (verified 2026-12-13). Test the build first. **Fallback: Render free** (Frankfurt). It sleeps after 15 minutes idle; UptimeRobot can ping it to keep it awake. Vercel Hobby is **non-commercial**, so use it for previews only. |
 | Database / auth / storage | Supabase Free, **Frankfurt** | 500 MB database, 50k monthly active users, 1 GB storage, 5 GB egress, about 200 Realtime connections. It **pauses after 7 days idle** and has **no backups**. Fix both with a GitHub Actions keep-alive and a `pg_dump` cron. Move to Pro ($25/month) when Realtime connections or backups start to matter. |
 | Auth email | Resend, used as SMTP in Supabase | 3,000 emails per month, 100 per day |
 | Login | Google OAuth + email. Apple sign-in later, when iOS ships. | Free. SMS OTP through Netgsm comes later, because each SMS costs money and it needs a company. |
@@ -214,12 +214,37 @@ The library supports the architecture (Fundamentals of Software Architecture, DD
 
 ## 8. To verify before relying on it
 
-Several of these numbers come from memory, not from the vendor page:
-- Cloudflare Workers free limits and the bundle limit.
-- Vercel Hobby terms.
-- Supabase Realtime and Edge Function limits.
-- GitHub Actions minutes.
-- EAS free build count.
-- Turkish payment and SMS fees.
-- Stripe availability in Türkiye.
-- Whether Groq's free tier allows commercial use.
+Checked 2026-12-13 against vendor pages. Items marked UNVERIFIED could not be confirmed. Nothing was guessed.
+
+| item | plan said | verified value | source URL | checked date |
+|---|---|---|---|---|
+| Groq free RPM/RPD/TPM/TPD: whisper-large-v3-turbo | Not stated. STT allows about 1,400 intakes/day | 20 RPM, 2K RPD, 7.2K audio-s/hour, 28.8K audio-s/day. Page says these are Developer-plan base limits, so free-tier values UNVERIFIED | https://console.groq.com/docs/rate-limits | 2026-12-13 |
+| Groq free RPM/RPD/TPM/TPD: whisper-large-v3 | Fallback, no numbers | Same as turbo: 20 RPM, 2K RPD, 7.2K/28.8K audio-s. Free-tier values UNVERIFIED | https://console.groq.com/docs/rate-limits | 2026-12-13 |
+| Groq free RPM/RPD/TPM/TPD: openai/gpt-oss-120b | 8K TPM, 200K TPD | 30 RPM, 1K RPD, 8K TPM, 200K TPD. Developer-plan base per page; free-tier values UNVERIFIED | https://console.groq.com/docs/rate-limits | 2026-12-13 |
+| Groq free RPM/RPD/TPM/TPD: openai/gpt-oss-20b | Separate quota (no numbers) | 30 RPM, 1K RPD, 8K TPM, 200K TPD. Same caveat | https://console.groq.com/docs/rate-limits | 2026-12-13 |
+| Groq free RPM/RPD/TPM/TPD: qwen | qwen3.8-27b (no numbers) | qwen/qwen3.8-27b: 30 RPM, 1K RPD, 8K TPM, 200K TPD. Same caveat | https://console.groq.com/docs/rate-limits | 2026-12-13 |
+| Groq pay-as-you-go: gpt-oss-120b | $0.33 / $0.71 per 1M tokens | $0.33 input, $0.71 output, $0.17 cached input per 1M. Matches plan | https://console.groq.com/docs/model/openai/gpt-oss-120b | 2026-12-13 |
+| Groq pay-as-you-go: gpt-oss-20b | Not in plan | $0.17 input, $0.36 output, $0.09 cached input per 1M | https://console.groq.com/docs/model/openai/gpt-oss-20b | 2026-12-13 |
+| Groq pay-as-you-go: Whisper per hour | Not in plan | $0.04 per hour (turbo page). whisper-large-v3 price UNVERIFIED | https://console.groq.com/docs/model/whisper-large-v3-turbo | 2026-12-13 |
+| Groq free tier: commercial use allowed | Unknown (open question) | UNVERIFIED. Groq Terms of Use exclude cloud services and defer to the Groq Services Agreement, which was not retrieved. Third-party sources conflict on free-tier data use | https://groq.com/terms-of-use | 2026-12-13 |
+| Supabase Free: database size | 500 MB | 500 MB per project | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: MAU | 50k | 50,000 MAU | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: storage | 1 GB | 1 GB | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: egress | 5 GB | 5 GB, plus 5 GB cached egress | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: Realtime concurrent connections | About 200 | 200 peak concurrent connections | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: Realtime messages | Not in plan | 2 million per month. No per-second figure published | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: Edge Function invocations | Not in plan | 500,000 per month | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: pause after inactivity | 7 days idle | Paused after 1 week of inactivity. Matches plan | https://supabase.com/pricing | 2026-12-13 |
+| Supabase Free: backups | None. Fix with pg_dump cron | Not included on Free. Supabase recommends regular CLI db dump exports. No Free retention period stated | https://supabase.com/docs/guides/platform/backups | 2026-12-13 |
+| Cloudflare Workers Free: requests per day | Not in plan | 100,000 per day, resetting at midnight UTC | https://developers.cloudflare.com/workers/platform/limits/ | 2026-12-13 |
+| Cloudflare Workers Free: CPU time | 10 ms | 10 ms CPU time per HTTP request. Matches plan | https://developers.cloudflare.com/workers/platform/limits/ | 2026-12-13 |
+| Cloudflare Workers Free: bundle size | 3 MB | No compressed size limit. Free limit is 64 MiB uncompressed. Plan figure corrected | https://developers.cloudflare.com/workers/platform/limits/ | 2026-12-13 |
+| Cloudflare Workers: commercial use allowed | OK | UNVERIFIED. Terms of service not retrieved | https://developers.cloudflare.com/workers/platform/limits/ | 2026-12-13 |
+| OpenNext for Cloudflare: Next.js 16 | Not in plan | Supported (all minor and patch versions). Next.js 15 supported only at latest minor | https://opennext.js.org/cloudflare | 2026-12-13 |
+| Vercel Hobby: commercial use | Non-commercial | UNVERIFIED. Hobby and fair-use pages (last updated 2026-11-12) do not state either way. Vercel Terms not retrieved | https://vercel.com/docs/plans/hobby | 2026-12-13 |
+| Render free: sleep | Sleeps after 15 min idle | Spins down after 15 minutes without inbound traffic. Matches plan | https://render.com/docs/free | 2026-12-13 |
+| Render free: Frankfurt region | Yes | UNVERIFIED. Page does not list regions for free services | https://render.com/docs/free | 2026-12-13 |
+| GitHub Actions free: private-repo minutes | Minutes (no number in plan) | GitHub Free includes $12 of compute per month, expressed as money not minutes. Linux 2-core is $0.006/min, so about 2,000 min by our calculation (not stated by page) | https://docs.github.com/en/billing/concepts/product-billing/github-actions | 2026-12-13 |
+| EAS Build free builds per month | Unknown | UNVERIFIED number. Page says free accounts get a limited quantity of low-priority builds, reset monthly | https://docs.expo.dev/billing/plans/ | 2026-12-13 |
+| Stripe available to Türkiye merchants | Not supported | UNVERIFIED. Both Stripe pages failed to load (404, then unreachable) | https://docs.stripe.com/connect/supported-countries | 2026-12-13 |
+| Turkish payment and SMS fees | Listed as to verify | Not checked (outside this card's brief) | N/A | 2026-12-13 |
