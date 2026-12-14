@@ -64,7 +64,8 @@
         {
           "microphonePermission": "Usta Çağır, arızanı sesle anlatabilmen için mikrofonuna erişmek ister. Ses kaydı saklanmaz."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "owner": "call-usta",
     "extra": {
