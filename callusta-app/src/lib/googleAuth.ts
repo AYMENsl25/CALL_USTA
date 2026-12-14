@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { isAppRole } from './roleRoute';
+import { unregisterPush } from './push';
 import type { Role } from '../navigation/types';
 
 export type GoogleResult =
@@ -58,6 +59,7 @@ export async function chooseInitialRole(role: Role): Promise<boolean> {
 }
 
 export async function signOutLive() {
+  await unregisterPush();
   try { await gsi().GoogleSignin.signOut(); } catch { /* not signed in with Google */ }
   await supabase?.auth.signOut();
 }

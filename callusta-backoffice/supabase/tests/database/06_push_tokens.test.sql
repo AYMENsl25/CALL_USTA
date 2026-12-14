@@ -1,0 +1,25 @@
+-- push_tokens (0029): users see and manage only their own tokens.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(7);
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'a@test.local', '{"role":"driver"}'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'b@test.local', '{"role":"driver"}');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select lives_ok($$insert into public.push_tokens (user_id, token, platform) values ('aaaaaaaa-0000-0000-0000-000000000001', 'ExponentPushToken[a]', 'android')$$, 'user inserts own token');
+select throws_ok($$insert into public.push_tokens (user_id, token, platform) values ('bbbbbbbb-0000-0000-0000-000000000002', 'ExponentPushToken[x]', 'ios')$$, '42501', null, 'cannot insert a token for another user');
+
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}';
+select is((select count(*)::int from public.push_tokens), 0, 'user B cannot see user A token');
+select is_empty($$update public.push_tokens set platform = 'ios' returning 1$$, 'user B cannot update user A token');
+select is_empty($$delete from public.push_tokens returning 1$$, 'user B cannot delete user A token');
+
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select is((select count(*)::int from public.push_tokens), 1, 'user A still sees own token');
+select is((with d as (delete from public.push_tokens returning 1) select count(*)::int from d), 1, 'user A deletes own token');
+
+select * from finish();
+rollback;

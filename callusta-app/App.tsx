@@ -5,6 +5,9 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
+import { supabase } from './src/lib/supabase';
+import { registerForPush } from './src/lib/push';
 import { useFonts } from 'expo-font';
 import { Archivo_700Bold, Archivo_800ExtraBold } from '@expo-google-fonts/archivo';
 import { IBMPlexSans_400Regular, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
@@ -82,6 +85,18 @@ export default function App() {
     const sub = Linking.addEventListener('url', ({ url }) => applyJoinFleetUrl(url));
     Linking.getInitialURL().then((url) => { if (url) applyJoinFleetUrl(url); });
     return () => sub.remove();
+  }, []);
+
+  // Live session -> register the push token; tapping a notification with a jobId opens tracking.
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => { if (data.session) registerForPush(); });
+    const { data: auth } = supabase.auth.onAuthStateChange((e, s) => { if (s && e === 'SIGNED_IN') registerForPush(); });
+    const tap = Notifications.addNotificationResponseReceivedListener((r) => {
+      // ponytail: one target screen; route by data.role/type when screens take a jobId param.
+      if (r.notification.request.content.data?.jobId && navigationRef.isReady()) navigationRef.navigate('Tracking');
+    });
+    return () => { auth.subscription.unsubscribe(); tap.remove(); };
   }, []);
 
   if (!fontsLoaded && !fontError) return null;
