@@ -28,6 +28,7 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
   assert.equal(parsePushBody({ ...ok, user_ids: ["x),user_id.not.is.null"] }), null, "ids must be uuids");
   assert.equal(parsePushBody({ ...ok, title: "" }), null);
   assert.equal(parsePushBody({ ...ok, data: [] }), null);
+  assert.equal(parsePushBody({ ...ok, data: { x: "a".repeat(3100) } }), null, "data capped at ~3KB");
   assert.equal((await handlePush(req({ ...ok, body: 5 }, "s3cret"), env)).status, 400);
   assert.equal(calls.length, 0, "invalid bodies never hit the network");
 
@@ -36,5 +37,25 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
   const del = calls.at(-1)!;
   assert.equal(del.init?.method, "DELETE");
   assert.ok(decodeURIComponent(del.url).includes('"T2"') && !del.url.includes("T1"));
+
+  // >100 tokens: split into Expo batches of 100; quotes/backslashes escaped in the delete filter.
+  calls.length = 0;
+  const many = Array.from({ length: 250 }, (_, i) => (i === 249 ? 'T"\\x' : `T${i}`));
+  const prev = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    if (url.includes("/rest/v1/push_tokens") && !init?.method) return Response.json(many.map((token) => ({ token })));
+    if (url.startsWith("https://exp.host")) {
+      const n = (JSON.parse(String(init?.body)) as unknown[]).length;
+      return Response.json({ data: Array.from({ length: n }, (_, k) => (n === 50 && k === 49 ? { status: "error", details: { error: "DeviceNotRegistered" } } : { status: "ok" })) });
+    }
+    return new Response(null, { status: 204 });
+  }) as typeof fetch;
+  const r2 = await handlePush(req(ok, "s3cret"), env);
+  assert.deepEqual(await r2.json(), { sent: 249, removed: 1 });
+  const sizes = calls.filter((c) => c.url.startsWith("https://exp.host")).map((c) => (JSON.parse(String(c.init?.body)) as unknown[]).length);
+  assert.deepEqual(sizes, [100, 100, 50]);
+  assert.ok(decodeURIComponent(calls.at(-1)!.url).includes('"T\\"\\\\x"'), "quote and backslash escaped");
+  globalThis.fetch = prev;
   console.log("push ok");
 })();

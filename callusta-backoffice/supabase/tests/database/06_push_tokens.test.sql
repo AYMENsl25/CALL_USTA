@@ -1,7 +1,7 @@
 -- push_tokens (0029): users see and manage only their own tokens.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(12);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'a@test.local', '{"role":"driver"}'),
@@ -20,6 +20,15 @@ select is_empty($$delete from public.push_tokens returning 1$$, 'user B cannot d
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((select count(*)::int from public.push_tokens), 1, 'user A still sees own token');
 select is((with d as (delete from public.push_tokens returning 1) select count(*)::int from d), 1, 'user A deletes own token');
+
+-- ===== register_push_token: the last user to sign in on a device owns its token =====
+select lives_ok($$select public.register_push_token('ExponentPushToken[shared]', 'android')$$, 'A registers a token via rpc');
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","role":"authenticated"}';
+select lives_ok($$select public.register_push_token('ExponentPushToken[shared]', 'ios')$$, 'B re-registers the same device token');
+select is((select count(*)::int from public.push_tokens), 1, 'B now owns the token');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select is((select count(*)::int from public.push_tokens), 0, 'A no longer owns it');
+select throws_ok($$select public.register_push_token('garbage', 'ios')$$, '23514', null, 'malformed token rejected');
 
 select * from finish();
 rollback;

@@ -43,13 +43,16 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
   };
   const latestQuote = async (jobId: string) =>
     ok(await sb.from('quotes').select('*').eq('job_id', jobId).order('created_at', { ascending: false }).limit(1).maybeSingle());
-  /** §13 — a fleet-sponsored job's gates route to the fleet manager. */
-  const gated = async (jobId: string, fleetStatus: JobStatus, soloStatus: JobStatus) => {
-    const j = await jobById(jobId);
-    return { status: j?.fleet_id ? fleetStatus : soloStatus, fleet_pending_since: j?.fleet_id ? new Date().toISOString() : null };
+  /** Atomic server-side write (0030). 'lost_race' = the job/quote status guard no longer matched. */
+  const rpcOrThrow = async (fn: string, args: Record<string, unknown>) => {
+    if (!(await rpc(fn, args))) throw new Error('This job changed — refresh and try again.');
   };
-  const insertQuote = async (jobId: string, who: { mechanic_id?: string; towing_company_id?: string }, line_items: LineItem[], total: number) =>
-    ok(await sb.from('quotes').insert({ job_id: jobId, ...who, line_items, total, status: 'pending' }));
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    const { error } = await sb.rpc(fn, args);
+    if (!error) return true;
+    if (error.message.includes('lost_race')) return false;
+    throw new Error(error.message);
+  };
   const providerOf = async (job: JobRow) => {
     if (job.mechanic_id) {
       const [p, m] = await Promise.all([
@@ -71,12 +74,19 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
   /** Mechanic/tow-company availability + completion hooks shared by both provider repos. */
   const profileTable = (t: 'mechanic_profiles' | 'towing_company_profiles') => ({
     get: async () => !!ok(await sb.from(t).select('availability').eq('id', uid()).maybeSingle())?.availability,
-    set: async (availability: boolean) => void ok(await sb.from(t).update({ availability }).eq('id', uid())),
+    set: async (availability: boolean) => requireRow(await sb.from(t).update({ availability }).eq('id', uid()).select('id'), 'Provider profile not found'),
   });
+  /** A profile update that matches no row (missing profile row) must not look like success. */
+  const requireRow = (r: { data: unknown[] | null; error: { message: string } | null }, msg: string) => {
+    if (ok(r).length === 0) throw new Error(msg);
+  };
   const finishJob = async () => {
     const job = await activeJob();
     if (!job) return;
-    await updateWhere(job.id, { status: 'completed' });
+    // Guarded: only an in-progress job completes (already-completed = retry, carry on to the idempotent RPCs).
+    if (!(await updateWhere(job.id, { status: 'completed' }, { status: 'repairing' })) && job.status !== 'completed') {
+      throw new Error('Job is not in progress');
+    }
     // Existing RPCs (0021): spawn the follow-up repair / advance the waiting repair job.
     if (job.request_type === 'tow_and_repair') ok(await sb.rpc('create_followup_repair_job', { completed_tow_job_id: job.id }));
     else if (job.request_type === 'tow_only' && job.related_job_id) ok(await sb.rpc('advance_repair_after_tow_delivery', { completed_tow_job_id: job.id }));
@@ -92,11 +102,10 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
     async requestHelp() {
       const driverId = uid();
       const isTow = currentRequest.requestType !== 'repair';
-      const me = ok(await sb.from('profiles').select('fleet_id').eq('id', driverId).maybeSingle());
       const row = ok(
         await sb.from('jobs').insert({
           driver_id: driverId,
-          fleet_id: me?.fleet_id ?? null, // snapshot at request time
+          // fleet_id is set by the before-insert trigger (0030) from the driver's profile.
           category: isTow ? null : currentRequest.categoryId,
           subcategory: isTow ? null : currentRequest.subissueId,
           description: currentRequest.description || null,
@@ -157,21 +166,13 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
         await updateWhere(job.id, { released_to_towing_mechanics: true }, { status: 'requested' }, ['towing_company_id', 'mechanic_id']);
       }
     },
-    // ponytail: no atomic accept RPC exists in 0001-0028 (only rpc_fleet_decide_job, fleet-only):
-    // two writes, job first (guarded by status='quoted') then the quote.
     async acceptQuote() {
       const id = active.get();
-      const q = id ? await latestQuote(id) : null;
-      if (!id || !q) return;
-      if (await updateWhere(id, { status: 'accepted' }, { status: 'quoted' })) ok(await sb.from('quotes').update({ status: 'accepted' }).eq('id', q.id));
+      if (id) await rpcOrThrow('accept_quote', { p_job_id: id });
     },
     async declineQuote(reasonKey) {
       const id = active.get();
-      const q = id ? await latestQuote(id) : null;
-      if (!id) return;
-      if (await updateWhere(id, { status: 'cancelled', cancel_reason: reasonKey, cancelled_by: 'driver' }, { status: 'quoted' }) && q) {
-        ok(await sb.from('quotes').update({ status: 'declined' }).eq('id', q.id));
-      }
+      if (id) await rpcOrThrow('decline_quote', { p_job_id: id, p_reason: reasonKey });
     },
     async getChatMessages() {
       const id = active.get();
@@ -220,17 +221,20 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
     if (photo || video) await sb.from('jobs').update({ photos: photo ? [photo] : [], videos: video ? [video] : [] }).eq('id', jobId);
   }
 
-  const claim = async (jobId: string, patch: Record<string, unknown>, where: Record<string, unknown>, nulls: string[]) => {
-    if (!(await updateWhere(jobId, patch, where, nulls))) return false;
+  /** claim_job RPC (0030): job status + quote in one transaction. False = someone else got it. */
+  const claim = async (jobId: string, kind: string, extra: Record<string, unknown> = {}) => {
+    if (!(await rpc('claim_job', { p_job_id: jobId, p_kind: kind, ...extra }))) return false;
     active.set(jobId);
     return true;
   };
+  const rangeArgs = (r: PriceRange) => ({ p_range_min: r.min, p_range_max: r.max, p_range_comment: r.comment });
+  const quoteArgs = (lineItems: LineItem[], total: number) => ({ p_line_items: lineItems, p_total: total });
 
   const mechanic: MechanicRepository = {
     getAvailability: profileTable('mechanic_profiles').get,
     setAvailability: profileTable('mechanic_profiles').set,
     async updateMyLocation(c: Coord) {
-      ok(await sb.from('mechanic_profiles').update({ lat: c.latitude, lng: c.longitude, location_updated_at: new Date().toISOString() }).eq('id', uid()));
+      requireRow(await sb.from('mechanic_profiles').update({ lat: c.latitude, lng: c.longitude, location_updated_at: new Date().toISOString() }).eq('id', uid()).select('id'), 'Mechanic profile not found');
     },
     async listOpenPool(nearFrom) {
       // RLS already scopes this to what this mechanic may see (§21).
@@ -242,31 +246,10 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
       const r = ok(await sb.from('mechanic_profiles').select('shop_address, shop_lat, shop_lng').eq('id', uid()).maybeSingle());
       return r ? { address: r.shop_address, lat: r.shop_lat == null ? null : Number(r.shop_lat), lng: r.shop_lng == null ? null : Number(r.shop_lng) } : null;
     },
-    async claimJob(jobId, range: PriceRange) {
-      const g = await gated(jobId, 'range_pending_fleet_approval', 'range_proposed');
-      return claim(jobId, { mechanic_id: uid(), ...g, price_range_min: range.min, price_range_max: range.max, range_comment: range.comment },
-        { status: 'requested', request_type: 'repair' }, ['mechanic_id']);
-    },
-    async claimAndQuoteTowJob(jobId, lineItems, total) {
-      const g = await gated(jobId, 'tow_pending_fleet_approval', 'quoted');
-      const shop = await mechanic.getOwnShop(); // priority-1: drop-off is this mechanic's own shop
-      const won = await claim(jobId, { mechanic_id: uid(), ...g, dropoff_address: shop?.address ?? null, dropoff_lat: shop?.lat ?? null, dropoff_lng: shop?.lng ?? null },
-        { status: 'requested', request_type: 'tow_and_repair' }, ['mechanic_id']);
-      if (won) await insertQuote(jobId, { mechanic_id: uid() }, lineItems, total);
-      return won;
-    },
-    async claimRemoteEstimate(jobId, range) {
-      const g = await gated(jobId, 'range_pending_fleet_approval', 'range_proposed');
-      return claim(jobId, { mechanic_id: uid(), ...g, price_range_min: range.min, price_range_max: range.max, range_comment: range.comment },
-        { status: 'requested', request_type: 'tow_and_repair', released_to_towing_companies: true }, ['mechanic_id']);
-    },
-    async claimAndQuoteFallbackTow(jobId, lineItems, total) {
-      const g = await gated(jobId, 'tow_pending_fleet_approval', 'quoted');
-      const won = await claim(jobId, { mechanic_id: uid(), ...g },
-        { status: 'requested', request_type: 'tow_only', released_to_towing_mechanics: true }, ['towing_company_id', 'mechanic_id']);
-      if (won) await insertQuote(jobId, { mechanic_id: uid() }, lineItems, total);
-      return won;
-    },
+    claimJob: (jobId, range: PriceRange) => claim(jobId, 'repair', rangeArgs(range)),
+    claimAndQuoteTowJob: (jobId, lineItems, total) => claim(jobId, 'tow_quote', quoteArgs(lineItems, total)), // drop-off = own shop, set server-side
+    claimRemoteEstimate: (jobId, range) => claim(jobId, 'remote_estimate', rangeArgs(range)),
+    claimAndQuoteFallbackTow: (jobId, lineItems, total) => claim(jobId, 'fallback_tow', quoteArgs(lineItems, total)),
     getJob: activeJob,
     async advanceToEnRoute() {
       await patchActive({ status: 'mechanic_en_route' });
@@ -288,8 +271,8 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
       if (!id) return;
       const job = await jobById(id);
       const q = job?.handoff_mechanic_id ? withHandoffLines(lineItems, total, handoffTravelFee, diagnosticHandoffRate) : { lineItems, total };
-      await insertQuote(id, { mechanic_id: uid() }, q.lineItems, q.total);
-      await updateWhere(id, await gated(id, 'fleet_approval_pending', 'quoted'));
+      // Only from on_site_assessment, so a double tap cannot create a second quote.
+      await rpcOrThrow('submit_quote', { p_job_id: id, p_line_items: q.lineItems, p_total: q.total });
     },
     getSubmittedQuoteTotal: quoteTotal,
     async advanceToRepairing() {
@@ -305,12 +288,7 @@ export function createSupabaseRepositories(sb: SupabaseClient, uidOf: () => stri
       return ok(await sb.from('jobs').select('*').eq('status', 'requested').eq('request_type', 'tow_only').is('towing_company_id', null).is('mechanic_id', null)).map(mapPoolJob);
     },
     getPreviewJob: jobById,
-    async claimAndQuoteJob(jobId, lineItems, total) {
-      const g = await gated(jobId, 'tow_pending_fleet_approval', 'quoted');
-      const won = await claim(jobId, { towing_company_id: uid(), ...g }, { status: 'requested', request_type: 'tow_only' }, ['towing_company_id']);
-      if (won) await insertQuote(jobId, { towing_company_id: uid() }, lineItems, total);
-      return won;
-    },
+    claimAndQuoteJob: (jobId, lineItems, total) => claim(jobId, 'tow', quoteArgs(lineItems, total)),
     getJob: activeJob,
     getSubmittedQuoteTotal: quoteTotal,
     async advanceToTransporting() {

@@ -1,13 +1,16 @@
 // Makes `new URL()` work in React Native (used to parse join-fleet links).
 import 'react-native-url-polyfill/auto';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import { supabase } from './src/lib/supabase';
-import { registerForPush } from './src/lib/push';
+import { registerForPush, clearPushState } from './src/lib/push';
+import { initLiveUser, liveUserId } from './src/lib/liveUser';
+import { switchActiveJobTo } from './src/data/jobsRepository';
 import { useFonts } from 'expo-font';
 import { Archivo_700Bold, Archivo_800ExtraBold } from '@expo-google-fonts/archivo';
 import { IBMPlexSans_400Regular, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
@@ -87,19 +90,39 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  // Seed the sync live-user id from the stored session BEFORE any screen renders,
+  // so a restored session is never mistaken for "signed out".
+  const [userReady, setUserReady] = useState(!supabase);
+  useEffect(() => {
+    initLiveUser().finally(() => setUserReady(true));
+  }, []);
+
   // Live session -> register the push token; tapping a notification with a jobId opens tracking.
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => { if (data.session) registerForPush(); });
-    const { data: auth } = supabase.auth.onAuthStateChange((e, s) => { if (s && e === 'SIGNED_IN') registerForPush(); });
-    const tap = Notifications.addNotificationResponseReceivedListener((r) => {
-      // ponytail: one target screen; route by data.role/type when screens take a jobId param.
-      if (r.notification.request.content.data?.jobId && navigationRef.isReady()) navigationRef.navigate('Tracking');
+    const { data: auth } = supabase.auth.onAuthStateChange((e, s) => {
+      if (s && e === 'SIGNED_IN') registerForPush();
+      if (e === 'SIGNED_OUT') {
+        // Never carry one account's job or push token into the next sign-in.
+        switchActiveJobTo(null);
+        clearPushState();
+        if (navigationRef.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+      }
     });
-    return () => { auth.subscription.unsubscribe(); tap.remove(); };
+    // Notifications are native-only (expo-notifications has no web listeners).
+    const tap = Platform.OS === 'web' ? null : Notifications.addNotificationResponseReceivedListener((r) => {
+      const jobId = r.notification.request.content.data?.jobId;
+      // Only a signed-in user may be routed into a job; tapping sets it as the active job.
+      if (typeof jobId !== 'string' || !liveUserId() || !navigationRef.isReady()) return;
+      switchActiveJobTo(jobId);
+      // ponytail: one target screen; route by data.role/type when screens take a jobId param.
+      navigationRef.navigate('Tracking');
+    });
+    return () => { auth.subscription.unsubscribe(); tap?.remove(); };
   }, []);
 
-  if (!fontsLoaded && !fontError) return null;
+  if ((!fontsLoaded && !fontError) || !userReady) return null;
 
   return (
     <I18nProvider>

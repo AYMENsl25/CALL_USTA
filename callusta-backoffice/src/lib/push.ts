@@ -4,6 +4,8 @@ import { timingSafeEqual } from "node:crypto";
 
 const EXPO_URL = "https://exp.host/--/api/v2/push/send";
 const MAX_USERS = 100;
+const EXPO_BATCH = 100; // Expo accepts at most 100 messages per request
+const MAX_DATA_BYTES = 3000; // Expo caps the whole payload at ~4KB
 const MAX_MESSAGES = 500; // cap tokens per call (a user may have several devices)
 
 export type PushBody = { user_ids: string[]; title: string; body: string; data?: Record<string, unknown> };
@@ -20,6 +22,7 @@ export function parsePushBody(x: unknown): PushBody | null {
   if (typeof o.body !== "string" || !o.body || o.body.length > 500) return null;
   const data = o.data ?? {};
   if (typeof data !== "object" || Array.isArray(data) || data === null) return null;
+  if (JSON.stringify(data).length > MAX_DATA_BYTES) return null;
   return { user_ids: ids as string[], title: o.title, body: o.body, data: data as Record<string, unknown> };
 }
 
@@ -48,18 +51,23 @@ export async function handlePush(request: Request, env: NodeJS.ProcessEnv = proc
   const tokens = ((await q.json()) as { token: string }[]).map((r) => r.token);
   if (tokens.length === 0) return Response.json({ sent: 0, removed: 0 });
 
-  const res = await fetch(EXPO_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(tokens.map((to) => ({ to, title: parsed.title, body: parsed.body, data: parsed.data, sound: "default", channelId: "default" }))),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) return Response.json({ error: "upstream" }, { status: 502 });
-  const tickets = ((await res.json()) as { data?: { status: string; details?: { error?: string } }[] }).data ?? [];
-  // Tickets are returned in request order.
-  const dead = tokens.filter((_, i) => tickets[i]?.details?.error === "DeviceNotRegistered");
+  const dead: string[] = [];
+  for (let i = 0; i < tokens.length; i += EXPO_BATCH) {
+    const batch = tokens.slice(i, i + EXPO_BATCH);
+    const res = await fetch(EXPO_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(batch.map((to) => ({ to, title: parsed.title, body: parsed.body, data: parsed.data, sound: "default", channelId: "default" }))),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return Response.json({ error: "upstream" }, { status: 502 });
+    const tickets = ((await res.json()) as { data?: { status: string; details?: { error?: string } }[] }).data ?? [];
+    // Tickets are returned in request order.
+    batch.forEach((t, k) => { if (tickets[k]?.details?.error === "DeviceNotRegistered") dead.push(t); });
+  }
   if (dead.length) {
-    const list = dead.map((t) => `"${t}"`).join(",");
+    // PostgREST in.() list: quote each value, escape \ and ".
+    const list = dead.map((t) => `"${t.replace(/[\\"]/g, "\\$&")}"`).join(",");
     await fetch(`${url}/rest/v1/push_tokens?token=in.(${encodeURIComponent(list)})`, { method: "DELETE", headers: rest, signal: AbortSignal.timeout(5000) }).catch(() => {});
   }
   return Response.json({ sent: tokens.length - dead.length, removed: dead.length });

@@ -78,8 +78,8 @@ psql "$DB" -v ON_ERROR_STOP=1 -f schema.sql
 
 ## Push notifications (P2-05)
 Mobile registers an Expo push token into `public.push_tokens` after sign-in (physical device only). `POST /api/push` on the backoffice fans a message out to the Expo push API.
-1. Apply migration `0029_push_tokens.sql`.
+1. Apply migrations `0029_push_tokens.sql` and `0030_phase2_hardening.sql` (the latter enables `pg_net` and adds AFTER triggers on `jobs` status changes and `quotes` inserts that call `/api/push`).
 2. Backoffice env (Vercel/host): `PUSH_WEBHOOK_SECRET` (long random string), plus the already-set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Without all three the route answers 503. Never prefix the secret or service key with `NEXT_PUBLIC_`.
 3. Request contract: header `x-push-secret: <PUSH_WEBHOOK_SECRET>`, JSON body `{"user_ids":[uuid,...<=100],"title":"..","body":"..","data":{"jobId":".."}}`. Tokens Expo reports as `DeviceNotRegistered` are deleted.
-4. Owner action, Database Webhook (Dashboard, Database, Webhooks, Create): table `jobs` (events Insert, Update) and table `quotes` (Insert, Update), type HTTP Request, method POST, URL `https://<backoffice-host>/api/push`, header `x-push-secret`. The webhook sends the raw row (`{type, record, old_record}`), not the contract above, so point it at a small Supabase Edge Function or DB trigger that maps the row to `user_ids/title/body/data` and forwards it. Not created by the code.
+4. Owner action: add two Vault secrets (Dashboard, Project Settings, Vault, or SQL `select vault.create_secret('<value>', 'push_url');`): `push_url` = `https://<backoffice-host>/api/push`, `push_secret` = the same value as `PUSH_WEBHOOK_SECRET`. If either is missing (or `pg_net` is off) the triggers do nothing and never block the write; failures only log a warning.
 5. Mobile: a real push needs an EAS dev/production build (Expo Go does not receive remote pushes on Android SDK 53+). Android also needs FCM credentials uploaded to EAS (`eas credentials`).

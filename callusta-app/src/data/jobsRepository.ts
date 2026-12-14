@@ -204,17 +204,18 @@ export function getActiveJobId() {
   return activeJobId;
 }
 
-// P2-03: with a Supabase session the repositories below hit real tables under
-// RLS; with no session (or no env) the in-memory demo runs unchanged. The
-// choice is made per call, so signing in/out switches without a reload.
+// P2-03: when Supabase is configured the repositories below always hit real
+// tables under RLS — never the in-memory demo, even with no session (a
+// signed-out call throws 'Not signed in' from the live repo instead of silently
+// writing to demo data). Without env (demo-only build) the demo runs unchanged.
 const live = supabase
   ? createSupabaseRepositories(supabase, liveUserId, { get: () => activeJobId, set: (id) => { activeJobId = id; } })
   : null;
-const isLive = () => !!live && !!liveUserId();
+const isLive = () => !!live;
 function route<T extends object>(demo: T, real: T | undefined): T {
   return new Proxy(demo, {
     get(t, k) {
-      const src = (isLive() && real ? real : t) as any;
+      const src = (isLive() ? real : t) as any;
       const v = src[k];
       return typeof v === 'function' ? v.bind(src) : v;
     },
