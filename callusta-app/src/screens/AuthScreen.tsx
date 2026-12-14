@@ -10,6 +10,9 @@ import { serviceCategories, driverAccount, EmploymentType, serviceRadiusOptions,
 import { useI18n } from '../i18n';
 import { signIn, signUp, getProfile, requireUserId } from '../lib/demoAuth';
 import { db, newId } from '../data/demoDb';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { signInWithGoogle } from '../lib/googleAuth';
+import { roleHome } from '../lib/roleRoute';
 import { getCurrentCoord } from '../lib/location';
 import { setPendingInviteToken, redeemPendingInviteIfAny } from '../lib/fleetInvite';
 
@@ -121,6 +124,17 @@ export default function AuthScreen({ navigation, route }: Props) {
     } finally {
       setLocatingShop(false);
     }
+  };
+
+  const submitGoogle = async () => {
+    setError(null);
+    setLoading(true);
+    const r = await signInWithGoogle();
+    setLoading(false);
+    if (r.status === 'cancelled') return;
+    if (r.status === 'error') return setError(t('auth.genericError'));
+    await redeemPendingInviteIfAny();
+    navigation.reset({ index: 0, routes: [{ name: r.status === 'ok' ? roleHome(r.role) : 'RolePicker' }] });
   };
 
   const goToDashboard = () => {
@@ -288,7 +302,11 @@ export default function AuthScreen({ navigation, route }: Props) {
             )}
           </View>
 
-          {mode === 'login' && (
+          {isSupabaseConfigured && (
+            <PrimaryButton label={t('auth.continueWithGoogle')} onPress={submitGoogle} disabled={loading} />
+          )}
+
+          {mode === 'login' && !isSupabaseConfigured && (
             <View style={styles.confirmBanner}>
               <Text style={styles.confirmTitle}>{t('auth.demoModeTitle')}</Text>
               <Muted>{t('auth.demoModeBody')}</Muted>

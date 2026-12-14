@@ -17,6 +17,7 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
+import RolePickerScreen from './src/screens/RolePickerScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import MatchingScreen from './src/screens/MatchingScreen';
 import QuoteScreen from './src/screens/QuoteScreen';
@@ -93,6 +94,7 @@ export default function App() {
           <Stack.Screen name="Auth" component={AuthScreen} />
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+          <Stack.Screen name="RolePicker" component={RolePickerScreen} />
           <Stack.Screen name="Home" component={HomeScreen} />
           <Stack.Screen name="Matching" component={MatchingScreen} />
           <Stack.Screen name="Quote" component={QuoteScreen} />

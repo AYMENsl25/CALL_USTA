@@ -66,7 +66,8 @@
         }
       ],
       "expo-secure-store",
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      ["@react-native-google-signin/google-signin", { "iosUrlScheme": "com.googleusercontent.apps.989690713367-7p22rc9or5jesidepoicsi0utsn5d1js" }]
     ],
     "owner": "call-usta",
     "extra": {
