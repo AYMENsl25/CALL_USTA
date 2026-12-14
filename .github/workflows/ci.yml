@@ -70,7 +70,6 @@ jobs:
     # Applies every migration to an empty local Supabase stack.
     # TODO(P1-04): add RLS tests after the reset; if the job is too slow, run it only on migration PRs.
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 15
     defaults:
       run:
