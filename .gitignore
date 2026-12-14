@@ -6,3 +6,7 @@ CLAUDE.md
 .claude/*
 !.claude/agents/
 .superpowers/
+
+# local-only: never commit
+*.zip
+access token*.txt
