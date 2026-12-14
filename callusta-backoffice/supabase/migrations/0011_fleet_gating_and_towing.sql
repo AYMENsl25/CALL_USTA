@@ -274,7 +274,7 @@ create policy "jobs: fleet_manager approves/declines own fleet's jobs"
   on public.jobs for update
   using (
     fleet_id = public.current_fleet_id()
-    and status in (
+    and status::text in (
       'range_proposed', 'range_pending_fleet_approval',
       'quoted', 'fleet_approval_pending',
       'tow_pending_fleet_approval'
