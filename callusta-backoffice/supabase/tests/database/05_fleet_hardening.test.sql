@@ -10,7 +10,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('cccccccc-0000-0000-0000-000000000003', 'mech@test.local', '{"role":"mechanic"}'),
   ('dddddddd-0000-0000-0000-000000000004', 'mgr@test.local', '{"role":"driver"}');
 
-insert into public.fleets (id, name) values ('ffffffff-0000-0000-0000-00000000000f', 'Test Fleet');
+insert into public.fleets (id, name, status) values ('ffffffff-0000-0000-0000-00000000000f', 'Test Fleet', 'approved');
 update public.profiles set fleet_id = 'ffffffff-0000-0000-0000-00000000000f'
   where id in ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'dddddddd-0000-0000-0000-000000000004');
 update public.profiles set role = 'fleet_manager' where id = 'dddddddd-0000-0000-0000-000000000004';
