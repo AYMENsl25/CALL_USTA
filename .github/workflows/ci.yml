@@ -30,6 +30,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          # CI has no Supabase env; production builds refuse implicit demo mode.
+          NEXT_PUBLIC_DEMO: "1"
 
   app:
     runs-on: ubuntu-latest

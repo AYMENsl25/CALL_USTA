@@ -21,15 +21,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
     steps:
-      # One tiny REST read. --fail makes a paused or broken project fail the job.
+      # One tiny REST read with the public anon key (RLS returns no rows, still hits the DB).
+      # --fail makes a paused or broken project fail the job. Never use the service-role key here.
       - name: Ping project
         run: |
           curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 30 \
             -o /dev/null \
-            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             "https://kpsvgvwamfhzhqbyflvd.supabase.co/rest/v1/jobs?select=id&limit=1"
 
   backup:
@@ -43,11 +44,16 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: 2.122.1
+      - name: Require backup passphrase
+        run: |
+          # Dumps hold personal data (KVKK): never upload them unencrypted.
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::BACKUP_PASSPHRASE secret is empty"; exit 1; }
       - run: supabase link --project-ref kpsvgvwamfhzhqbyflvd
       - name: Dump roles, schema, data
         run: |
@@ -66,9 +72,17 @@ jobs:
           check roles 100
           check schema 2000
           check data 200
+      - name: Encrypt dumps
+        run: |
+          d="$RUNNER_TEMP/backup"
+          for f in "$d"/*.sql.gz; do
+            printf %s "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 0 -o "$f.gpg" "$f"
+            rm "$f"
+          done
+          ls -l "$d"
       - uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_id }}
-          path: ${{ runner.temp }}/backup/*.sql.gz
-          retention-days: 30
+          path: ${{ runner.temp }}/backup/*.sql.gz.gpg
+          retention-days: 7
           if-no-files-found: error

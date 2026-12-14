@@ -44,15 +44,25 @@ Expect `agent_runs_retention`, `rate_limits_cleanup`, `domain_events_cleanup`, `
 
 `cron.yml` runs on GitHub Actions: keep-alive Mon and Thu 03:00 UTC, backup Mon 03:00 UTC. GitHub emails the repo owner when a scheduled run fails, so the email is the alarm. Check the email goes to a mailbox you read (GitHub, Settings, Notifications, Actions).
 1. Open the failed run in the Actions tab and see which job and step is red.
-2. `keepalive` red: curl got an HTTP error. 401 or 403 means the `SUPABASE_SERVICE_ROLE_KEY` secret is stale (see "Rotating a leaked key"). Timeout or 5xx means the project is paused: do "Supabase paused" first.
-3. `supabase link` or `db dump` red: usually `SUPABASE_ACCESS_TOKEN` expired or `SUPABASE_DB_PASSWORD` was reset. Update the repo secret.
-4. "dump too small" red: the dump ran but is near empty. Do not trust it. Check the database has data, then re-run.
-5. Re-run with Actions, Cron, Run workflow. A manual run does keep-alive and backup. Until a green backup exists, treat the data as unprotected (Free has no backups). Artifacts are kept 30 days.
+2. `keepalive` red: curl got an HTTP error. 401 or 403 means the `SUPABASE_ANON_KEY` secret is missing or stale (Dashboard, Settings, API, anon key). Timeout or 5xx means the project is paused: do "Supabase paused" first.
+3. `Require backup passphrase` red: the `BACKUP_PASSPHRASE` secret is empty. Add it (below).
+4. `supabase link` or `db dump` red: usually `SUPABASE_ACCESS_TOKEN` expired or `SUPABASE_DB_PASSWORD` was reset. Update the repo secret.
+5. "dump too small" red: the dump ran but is near empty. Do not trust it. Check the database has data, then re-run.
+6. Re-run with Actions, Cron, Run workflow. A manual run does keep-alive and backup. Until a green backup exists, treat the data as unprotected (Free has no backups). Artifacts are kept 7 days and are encrypted (`.sql.gz.gpg`).
+
+### Secrets the owner must add
+
+GitHub, Settings, Secrets and variables, Actions, New repository secret:
+- `BACKUP_PASSPHRASE`: a long random passphrase (e.g. `openssl rand -base64 32`). Store a copy in your password manager: without it the backups cannot be decrypted. Rotating it makes older artifacts need the old value.
+- `SUPABASE_ANON_KEY`: the project's public anon key (same value as `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Used by the keep-alive. The `SUPABASE_SERVICE_ROLE_KEY` secret is no longer used by `cron.yml`; delete it from GitHub if nothing else needs it.
 
 ## Restore drill
 
 Do this once before launch, and after any change to the backup job. Never restore into the live project.
-1. Actions, Cron, latest green run, download artifact `db-backup-<run id>`. Unzip it: `roles.sql.gz`, `schema.sql.gz`, `data.sql.gz`.
+1. Actions, Cron, latest green run, download artifact `db-backup-<run id>`. Unzip it: `roles.sql.gz.gpg`, `schema.sql.gz.gpg`, `data.sql.gz.gpg`. Decrypt each (prompts for `BACKUP_PASSPHRASE`):
+```bash
+for f in roles schema data; do gpg --output $f.sql.gz --decrypt $f.sql.gz.gpg; done
+```
 2. Create a scratch Supabase project (Free). Copy its pooler connection string, Dashboard, Connect, Session pooler.
 3. Restore in this order (roles, schema, data):
 ```bash

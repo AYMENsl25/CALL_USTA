@@ -24,6 +24,7 @@ export async function submitAccountRequest(req: AccountRequest): Promise<boolean
   const { error } = await (await createClient()).rpc("submit_account_request", {
     p_type: req.type, p_name: req.name, p_phone: req.phone, p_company: req.company, p_extra: req.extra,
   });
+  if (error) console.error("submit_account_request rpc failed", error.code);
   return !error;
 }
 
@@ -35,13 +36,14 @@ export async function submitAccountRequest(req: AccountRequest): Promise<boolean
 export async function createFleetForSignedInUser(req: AccountRequest): Promise<"skipped" | "ok" | "error"> {
   if (!isSupabaseConfigured()) return "skipped";
   const profile = await getProfile();
-  if (!profile || profile.role !== "driver" || profile.fleet_id) return "skipped";
+  if (!profile || profile.role !== "driver" || profile.fleet_id || !profile.email) return "skipped";
   const { error } = await (await createClient()).rpc("create_fleet_self_serve", {
     p_fleet_name: req.company,
     p_mc_dot_number: null,
     p_billing_contact_name: req.name,
-    p_billing_contact_email: profile.email ?? "",
+    p_billing_contact_email: profile.email,
     p_payment_method_id: null,
   });
+  if (error) console.error("create_fleet_self_serve rpc failed", error.code);
   return error ? "error" : "ok";
 }

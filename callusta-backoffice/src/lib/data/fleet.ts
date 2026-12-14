@@ -95,7 +95,7 @@ export async function getEscalatedJobIds(fleetId: string): Promise<string[]> {
 
 type Gate = "range" | "quote" | "tow";
 
-/** Approve a job at the gate its current status sits at (RLS: own fleet + pending statuses only). */
+/** Approve a job at the gate its current status sits at (real mode: rpc_fleet_decide_job checks role + fleet). */
 export async function approveJob(jobId: string, status: string, gate: Gate, managerId: string, fleetId: string) {
   const nowIso = new Date().toISOString();
   if (!isSupabaseConfigured()) {
@@ -114,22 +114,9 @@ export async function approveJob(jobId: string, status: string, gate: Gate, mana
     }
     return;
   }
-  const supabase = await createClient();
-  const patch =
-    gate === "range"
-      ? { status: "range_accepted", range_accepted_at: nowIso, range_approved_by: managerId, range_decided_at: nowIso }
-      : gate === "quote"
-        ? { status: "accepted", quote_approved_by: managerId, quote_decided_at: nowIso }
-        : { status: "accepted", tow_approved_by: managerId, tow_decided_at: nowIso };
-  const { data: job } = await supabase.from("jobs").select("request_type, released_to_towing_companies").eq("id", jobId).eq("fleet_id", fleetId).maybeSingle();
-  // .eq("status") makes a stale double-click a no-op instead of re-approving.
-  const { data: updated, error } = await supabase.from("jobs").update(patch).eq("id", jobId).eq("fleet_id", fleetId).eq("status", status).select("id");
+  // One transaction in the DB (migration 0028): status change, quote accept, tow dispatch. Stale click = no-op (false).
+  const { error } = await (await createClient()).rpc("rpc_fleet_decide_job", { p_job_id: jobId, p_decision: "approve", p_reason: "" });
   if (error) throw error;
-  // ADR-12/§7.3 priority-2 fallback: a remote-estimate range approval dispatches the tow (migration 0020).
-  if (updated?.length && gate === "range" && job?.request_type === "tow_and_repair" && job.released_to_towing_companies) {
-    const { error: rpcErr } = await supabase.rpc("create_tow_for_remote_estimate", { repair_job_id: jobId });
-    if (rpcErr) throw rpcErr;
-  }
 }
 
 export async function declineJob(jobId: string, reason: string, fleetId: string) {
@@ -140,8 +127,7 @@ export async function declineJob(jobId: string, reason: string, fleetId: string)
     if (job && job.fleet_id === fleetId && PENDING_STATUSES.includes(job.status)) Object.assign(job, patch);
     return;
   }
-  const supabase = await createClient();
-  const { error } = await supabase.from("jobs").update(patch).eq("id", jobId).eq("fleet_id", fleetId).in("status", PENDING_STATUSES);
+  const { error } = await (await createClient()).rpc("rpc_fleet_decide_job", { p_job_id: jobId, p_decision: "decline", p_reason: r ?? "" });
   if (error) throw error;
 }
 
