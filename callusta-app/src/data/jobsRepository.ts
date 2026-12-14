@@ -11,6 +11,9 @@ import { IssueCategoryId } from './issues';
 import { currentRequest, resetCurrentRequest, driverCoord, paymentState, Coord, LineItem, ChatMessage, handoffTravelFee, diagnosticHandoffRate } from './fixtures';
 import { haversineKm } from '../lib/geo';
 import { getCurrentRole, getProfile, requireUserId } from '../lib/demoAuth';
+import { supabase } from '../lib/supabase';
+import { liveUserId } from '../lib/liveUser';
+import { createSupabaseRepositories } from './supabaseRepositories';
 import { db, findJob, updateJob, latestQuote, insertQuote, baseJob, newId, nowIso, simulateCounterparty, createFollowupRepairJob } from './demoDb';
 
 export type JobStatus =
@@ -201,6 +204,23 @@ export function getActiveJobId() {
   return activeJobId;
 }
 
+// P2-03: with a Supabase session the repositories below hit real tables under
+// RLS; with no session (or no env) the in-memory demo runs unchanged. The
+// choice is made per call, so signing in/out switches without a reload.
+const live = supabase
+  ? createSupabaseRepositories(supabase, liveUserId, { get: () => activeJobId, set: (id) => { activeJobId = id; } })
+  : null;
+const isLive = () => !!live && !!liveUserId();
+function route<T extends object>(demo: T, real: T | undefined): T {
+  return new Proxy(demo, {
+    get(t, k) {
+      const src = (isLive() && real ? real : t) as any;
+      const v = src[k];
+      return typeof v === 'function' ? v.bind(src) : v;
+    },
+  });
+}
+
 /** §7.3/§7.5 — after a tow_and_repair job's tow leg completes and a new
  * repair job has been auto-created (create_followup_repair_job, migration
  * 0016/0017), the driver's app needs to start tracking that new job
@@ -212,6 +232,7 @@ export function switchActiveJobTo(jobId: string | null) {
 /** Finds the auto-created follow-up job for a completed tow_and_repair
  * job, if one exists yet — null rather than throwing; callers poll. */
 export async function getFollowUpJob(originalJobId: string): Promise<JobRow | null> {
+  if (isLive()) return live!.getFollowUpJob(originalJobId);
   return db.jobs.find((j) => j.related_job_id === originalJobId) ?? null;
 }
 
@@ -249,6 +270,7 @@ function fetchJob(jobId: string): JobRow | null {
 /** Demo mode has no media storage — the local device URI picked on Home
  * is stored on the job as-is, and only displays on the same device. */
 export async function getJobMediaUrls(job: JobRow): Promise<{ photoUrl: string | null; videoUrl: string | null }> {
+  if (isLive()) return live!.getJobMediaUrls(job);
   return { photoUrl: job.photos[0] ?? null, videoUrl: job.videos[0] ?? null };
 }
 
@@ -563,7 +585,7 @@ class DemoJobsRepository implements JobsRepository {
   }
 }
 
-export const jobsRepository: JobsRepository = new DemoJobsRepository();
+export const jobsRepository: JobsRepository = route(new DemoJobsRepository(), live?.driver);
 
 
 // ============================================================
@@ -850,7 +872,7 @@ class DemoMechanicRepository implements MechanicRepository {
   }
 }
 
-export const mechanicRepository: MechanicRepository = new DemoMechanicRepository();
+export const mechanicRepository: MechanicRepository = route(new DemoMechanicRepository(), live?.mechanic);
 
 
 // ============================================================
@@ -948,4 +970,4 @@ class DemoTowingCompanyRepository implements TowingCompanyRepository {
   }
 }
 
-export const towingCompanyRepository: TowingCompanyRepository = new DemoTowingCompanyRepository();
+export const towingCompanyRepository: TowingCompanyRepository = route(new DemoTowingCompanyRepository(), live?.towing);
