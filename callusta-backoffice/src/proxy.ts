@@ -5,7 +5,16 @@ import { updateSession } from "@/lib/supabase/proxy-session";
 
 // /api/agents is called by the phone app (no cookie); it has its own bearer-JWT
 // guard in src/lib/agents/guard.ts.
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/kvkk", "/hesap", "/api/agents"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/kvkk", "/hesap", "/api/agents"];
+
+const ROLE_COOKIE = "cu_role_chosen";
+
+// A redirect must carry the session cookies Supabase just refreshed, or the new tokens are lost.
+function redirectWithCookies(url: URL, from: NextResponse) {
+  const res = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((c) => res.cookies.set(c));
+  return res;
+}
 
 // Next.js 16 renamed `middleware.ts` to `proxy.ts` (same mechanism, new
 // file/export name). Coarse gate only (signed in / not) — which *role* may
@@ -14,19 +23,29 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // "/" is the public landing page — exact match, or every path would be public.
   const isPublic = pathname === "/" || PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
-  // Supabase configured: refresh its session cookies. The demo cookie still
-  // counts as signed in until the login pages move to Supabase (P1-02/P1-03).
+  // Supabase configured: its session is the only login (the demo cookie is ignored).
   let response = NextResponse.next();
   let signedIn = request.cookies.has(SESSION_COOKIE);
   if (isSupabaseConfigured()) {
     const s = await updateSession(request);
     response = s.response;
-    signedIn ||= Boolean(s.user);
+    signedIn = Boolean(s.user);
+    // Gate on role_chosen for protected pages only. The cookie remembers (per user id)
+    // that the check passed, so this costs one query per sign-in, not per request.
+    if (s.user && !isPublic && !pathname.startsWith("/onboarding") && request.cookies.get(ROLE_COOKIE)?.value !== s.user.id) {
+      const { data } = await s.supabase.from("profiles").select("role_chosen").eq("id", s.user.id).single();
+      if (data && !data.role_chosen) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/onboarding/role";
+        return redirectWithCookies(url, response);
+      }
+      if (data) response.cookies.set(ROLE_COOKIE, s.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+    }
   }
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return redirectWithCookies(url, response);
   }
   return response;
 }
