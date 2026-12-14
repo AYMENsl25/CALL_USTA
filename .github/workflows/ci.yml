@@ -79,9 +79,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      # No supabase/config.toml is committed yet; init only writes it when missing.
-      - run: test -f supabase/config.toml || supabase init
+          version: 2.122.1
       - run: supabase start
       - run: supabase db reset
       - if: always()
