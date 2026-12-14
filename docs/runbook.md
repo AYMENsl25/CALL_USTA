@@ -39,3 +39,29 @@ Expect `agent_runs_retention`, `rate_limits_cleanup`, `domain_events_cleanup`, `
 3. Create the new key and update it in Cloudflare secrets and GitHub Actions secrets. Redeploy.
 4. Search the git history and logs for the old value (gitleaks). If it was committed, treat it as public forever.
 5. Check usage on the provider dashboard and `agent_runs` / `ai_quota` for the leak window.
+
+## Backup job failed
+
+`cron.yml` runs on GitHub Actions: keep-alive Mon and Thu 03:00 UTC, backup Mon 03:00 UTC. GitHub emails the repo owner when a scheduled run fails, so the email is the alarm. Check the email goes to a mailbox you read (GitHub, Settings, Notifications, Actions).
+1. Open the failed run in the Actions tab and see which job and step is red.
+2. `keepalive` red: curl got an HTTP error. 401 or 403 means the `SUPABASE_SERVICE_ROLE_KEY` secret is stale (see "Rotating a leaked key"). Timeout or 5xx means the project is paused: do "Supabase paused" first.
+3. `supabase link` or `db dump` red: usually `SUPABASE_ACCESS_TOKEN` expired or `SUPABASE_DB_PASSWORD` was reset. Update the repo secret.
+4. "dump too small" red: the dump ran but is near empty. Do not trust it. Check the database has data, then re-run.
+5. Re-run with Actions, Cron, Run workflow. A manual run does keep-alive and backup. Until a green backup exists, treat the data as unprotected (Free has no backups). Artifacts are kept 30 days.
+
+## Restore drill
+
+Do this once before launch, and after any change to the backup job. Never restore into the live project.
+1. Actions, Cron, latest green run, download artifact `db-backup-<run id>`. Unzip it: `roles.sql.gz`, `schema.sql.gz`, `data.sql.gz`.
+2. Create a scratch Supabase project (Free). Copy its pooler connection string, Dashboard, Connect, Session pooler.
+3. Restore in this order (roles, schema, data):
+```bash
+export DB='postgresql://postgres.<scratch-ref>:<password>@aws-1-eu-central-1.pooler.supabase.com:5432/postgres'
+gunzip -k roles.sql.gz schema.sql.gz data.sql.gz
+psql "$DB" -v ON_ERROR_STOP=0 -f roles.sql    # "already exists" errors for built-in roles are fine
+psql "$DB" -v ON_ERROR_STOP=1 -f schema.sql
+(echo 'set session_replication_role = replica;'; cat data.sql) | psql "$DB" -v ON_ERROR_STOP=1
+```
+   The `set` line skips triggers and FK order checks during the load (data dumps with COPY, so order is not guaranteed).
+4. Verify: `psql "$DB" -c 'select count(*) from public.jobs;'` and compare with live. Check `select jobname from cron.job;` (re-run pg_cron section if empty).
+5. Delete the scratch project. Note the date and duration of the drill here: not yet done.
