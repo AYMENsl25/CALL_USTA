@@ -19,7 +19,7 @@ select is_empty($$delete from public.push_tokens returning 1$$, 'user B cannot d
 
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
 select is((select count(*)::int from public.push_tokens), 1, 'user A still sees own token');
-select is((with d as (delete from public.push_tokens returning 1) select count(*)::int from d), 1, 'user A deletes own token');
+select results_eq($$delete from public.push_tokens returning 1$$, $$values (1)$$, 'user A deletes own token');
 
 -- ===== register_push_token: the last user to sign in on a device owns its token =====
 select lives_ok($$select public.register_push_token('ExponentPushToken[shared]', 'android')$$, 'A registers a token via rpc');
