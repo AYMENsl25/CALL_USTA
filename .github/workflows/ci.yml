@@ -68,7 +68,7 @@ jobs:
 
   migrations:
     # Applies every migration to an empty local Supabase stack.
-    # TODO(P1-04): add RLS tests after the reset; if the job is too slow, run it only on migration PRs.
+    # RLS pgTAP tests live in supabase/tests/database (P1-05).
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -81,5 +81,6 @@ jobs:
           version: 2.122.1
       - run: supabase start
       - run: supabase db reset
+      - run: supabase test db
       - if: always()
         run: supabase stop --no-backup
