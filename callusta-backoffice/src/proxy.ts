@@ -2,10 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/demo/constants";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { updateSession } from "@/lib/supabase/proxy-session";
-
-// /api/agents is called by the phone app (no cookie); it has its own bearer-JWT
-// guard in src/lib/agents/guard.ts.
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/kvkk", "/hesap", "/api/agents"];
+import { isPublicPath } from "@/lib/publicPaths";
 
 // A redirect must carry the session cookies Supabase just refreshed, or the new tokens are lost.
 function redirectWithCookies(url: URL, from: NextResponse) {
@@ -19,8 +16,7 @@ function redirectWithCookies(url: URL, from: NextResponse) {
 // enter a section is checked in that section's layout.tsx (requireRole).
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // "/" is the public landing page — exact match, or every path would be public.
-  const isPublic = pathname === "/" || PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isPublic = isPublicPath(pathname);
   // Supabase configured: its session is the only login (the demo cookie is ignored).
   let response = NextResponse.next();
   let signedIn = request.cookies.has(SESSION_COOKIE);
