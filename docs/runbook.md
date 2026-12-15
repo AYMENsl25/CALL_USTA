@@ -75,3 +75,11 @@ psql "$DB" -v ON_ERROR_STOP=1 -f schema.sql
    The `set` line skips triggers and FK order checks during the load (data dumps with COPY, so order is not guaranteed).
 4. Verify: `psql "$DB" -c 'select count(*) from public.jobs;'` and compare with live. Check `select jobname from cron.job;` (re-run pg_cron section if empty).
 5. Delete the scratch project. Note the date and duration of the drill here: not yet done.
+
+## Push notifications (P2-05)
+Mobile registers an Expo push token into `public.push_tokens` after sign-in (physical device only). `POST /api/push` on the backoffice fans a message out to the Expo push API.
+1. Apply migrations `0029_push_tokens.sql` and `0030_phase2_hardening.sql` (the latter enables `pg_net` and adds AFTER triggers on `jobs` status changes and `quotes` inserts that call `/api/push`).
+2. Backoffice env (Vercel/host): `PUSH_WEBHOOK_SECRET` (long random string), plus the already-set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Without all three the route answers 503. Never prefix the secret or service key with `NEXT_PUBLIC_`.
+3. Request contract: header `x-push-secret: <PUSH_WEBHOOK_SECRET>`, JSON body `{"user_ids":[uuid,...<=100],"title":"..","body":"..","data":{"jobId":".."}}`. Tokens Expo reports as `DeviceNotRegistered` are deleted.
+4. Owner action: add two Vault secrets (Dashboard, Project Settings, Vault, or SQL `select vault.create_secret('<value>', 'push_url');`): `push_url` = `https://<backoffice-host>/api/push`, `push_secret` = the same value as `PUSH_WEBHOOK_SECRET`. If either is missing (or `pg_net` is off) the triggers do nothing and never block the write; failures only log a warning.
+5. Mobile: a real push needs an EAS dev/production build (Expo Go does not receive remote pushes on Android SDK 53+). Android also needs FCM credentials uploaded to EAS (`eas credentials`).
