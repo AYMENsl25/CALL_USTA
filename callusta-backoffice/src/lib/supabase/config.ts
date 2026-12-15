@@ -1,7 +1,17 @@
 // Demo mode = Supabase env unset. NEXT_PUBLIC_* are inlined at build time, so
 // this works in proxy, server and browser code alike.
+// In production the demo is opt-in (NEXT_PUBLIC_DEMO=1): a missing env must fail loudly,
+// never silently serve the in-memory demo with its seeded passwords.
+export function assertDemoAllowed(): void {
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_DEMO !== "1") {
+    throw new Error("Supabase env is missing in production (set NEXT_PUBLIC_DEMO=1 only for a deliberate demo build)");
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return true;
+  assertDemoAllowed();
+  return false;
 }
 
 // Public origin for auth redirects (OAuth, email links). Never derived from request

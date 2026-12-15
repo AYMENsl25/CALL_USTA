@@ -89,6 +89,19 @@ const tr = {
     sub: "Şoför ve usta hesapları burada değil, Usta Çağır uygulamasında kullanılır. Destek ve yönetici hesapları için de burada henüz bir sayfa yok — o portal ayrı bir uygulama olarak yeniden hazırlanıyor. Filo yöneticisiyseniz ve bir hata olduğunu düşünüyorsanız yöneticiyle iletişime geçin.",
     signOut: "Çıkış yap",
   },
+  hesap: {
+    badType: "Lütfen geçerli bir hesap türü seçin.",
+    tooLong: "En fazla 120 karakter girin.",
+    name: "Adınızı ve soyadınızı girin.",
+    phone: "Geçerli bir cep telefonu girin (05XX XXX XX XX).",
+    company: "İşletme / firma adınızı girin.",
+    vehicle: "Listeden bir araç türü seçin.",
+    shopCount: "1 ile 10 arasında bir sayı girin.",
+    fleetCount: "Tır / kamyon sayısını rakamla girin.",
+    kvkk: "Devam etmek için KVKK onayınızı verin.",
+    failed: "Kaydınız alınamadı. Biraz sonra tekrar deneyin.",
+    fleetCreated: "Filo hesabınız oluşturuldu ve onay bekliyor. Firmanızı doğruladıktan sonra sizi arayacağız.",
+  },
 };
 
 export type AuthDict = typeof tr;
@@ -176,6 +189,19 @@ const en: AuthDict = {
     title: "This account isn't for the fleet panel",
     sub: "Driver and mechanic accounts are used in the Usta Çağır app, not here. There's no page here yet for support and admin accounts either — that portal is being rebuilt as a separate app. If you're a fleet manager and think this is a mistake, contact your administrator.",
     signOut: "Sign out",
+  },
+  hesap: {
+    badType: "Please choose a valid account type.",
+    tooLong: "Enter at most 120 characters.",
+    name: "Enter your full name.",
+    phone: "Enter a valid mobile number (05XX XXX XX XX).",
+    company: "Enter your business / company name.",
+    vehicle: "Pick a vehicle type from the list.",
+    shopCount: "Enter a number between 1 and 10.",
+    fleetCount: "Enter the number of trucks as digits.",
+    kvkk: "Accept the KVKK notice to continue.",
+    failed: "We couldn't save your request. Try again shortly.",
+    fleetCreated: "Your fleet account was created and is awaiting approval. We'll call you once your company is verified.",
   },
 };
 
