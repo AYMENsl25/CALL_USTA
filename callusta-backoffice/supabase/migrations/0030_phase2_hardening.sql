@@ -120,7 +120,7 @@ begin
   if v_uid is null then
     raise exception 'Must be signed in.' using errcode = '42501';
   end if;
-  if p_kind not in ('repair', 'remote_estimate', 'tow_quote', 'fallback_tow', 'tow') then
+  if p_kind is null or p_kind not in ('repair', 'remote_estimate', 'tow_quote', 'fallback_tow', 'tow') then
     raise exception 'Unknown claim kind.' using errcode = '22023';
   end if;
   v_role := public.current_role()::text;

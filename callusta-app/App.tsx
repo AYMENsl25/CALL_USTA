@@ -10,7 +10,9 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from './src/lib/supabase';
 import { registerForPush, clearPushState } from './src/lib/push';
 import { initLiveUser, liveUserId } from './src/lib/liveUser';
-import { switchActiveJobTo } from './src/data/jobsRepository';
+import { setPreviewJobId, switchActiveJobTo } from './src/data/jobsRepository';
+import { isAppRole } from './src/lib/roleRoute';
+import { canOpenNotificationJob, pushRouteForJob } from './src/lib/pushRoute';
 import { useFonts } from 'expo-font';
 import { Archivo_700Bold, Archivo_800ExtraBold } from '@expo-google-fonts/archivo';
 import { IBMPlexSans_400Regular, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans';
@@ -97,11 +99,12 @@ export default function App() {
     initLiveUser().finally(() => setUserReady(true));
   }, []);
 
-  // Live session -> register the push token; tapping a notification with a jobId opens tracking.
+  // Live session -> register the push token; notification taps open the relevant job flow.
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => { if (data.session) registerForPush(); });
-    const { data: auth } = supabase.auth.onAuthStateChange((e, s) => {
+    const client = supabase;
+    if (!client) return;
+    client.auth.getSession().then(({ data }) => { if (data.session) registerForPush(); });
+    const { data: auth } = client.auth.onAuthStateChange((e, s) => {
       if (s && e === 'SIGNED_IN') registerForPush();
       if (e === 'SIGNED_OUT') {
         // Never carry one account's job or push token into the next sign-in.
@@ -111,13 +114,32 @@ export default function App() {
       }
     });
     // Notifications are native-only (expo-notifications has no web listeners).
-    const tap = Platform.OS === 'web' ? null : Notifications.addNotificationResponseReceivedListener((r) => {
-      const jobId = r.notification.request.content.data?.jobId;
-      // Only a signed-in user may be routed into a job; tapping sets it as the active job.
-      if (typeof jobId !== 'string' || !liveUserId() || !navigationRef.isReady()) return;
+    const openNotificationJob = async (jobId: unknown) => {
+      const userId = liveUserId();
+      if (typeof jobId !== 'string' || !userId || !navigationRef.isReady()) return;
+      const [profileResult, jobResult] = await Promise.all([
+        client.from('profiles').select('role').eq('id', userId).maybeSingle(),
+        client.from('jobs').select('driver_id, mechanic_id, towing_company_id, status').eq('id', jobId).maybeSingle(),
+      ]);
+      if (liveUserId() !== userId) return;
+      if (profileResult.error || jobResult.error) {
+        console.warn('push: could not resolve notification job', profileResult.error?.code ?? jobResult.error?.code ?? 'unknown');
+        return;
+      }
+      const role = profileResult.data?.role;
+      const job = jobResult.data;
+      if (!job || !isAppRole(role)) return;
+      const isParticipant =
+        (role === 'driver' && job.driver_id === userId) ||
+        (role === 'mechanic' && job.mechanic_id === userId) ||
+        (role === 'towing_company' && job.towing_company_id === userId);
+      if (!canOpenNotificationJob(userId, liveUserId(), isParticipant) || !navigationRef.isReady()) return;
       switchActiveJobTo(jobId);
-      // ponytail: one target screen; route by data.role/type when screens take a jobId param.
-      navigationRef.navigate('Tracking');
+      if (role !== 'driver') setPreviewJobId(jobId);
+      navigationRef.navigate(pushRouteForJob(role, job.status));
+    };
+    const tap = Platform.OS === 'web' ? null : Notifications.addNotificationResponseReceivedListener((r) => {
+      void openNotificationJob(r.notification.request.content.data?.jobId);
     });
     return () => { auth.subscription.unsubscribe(); tap?.remove(); };
   }, []);

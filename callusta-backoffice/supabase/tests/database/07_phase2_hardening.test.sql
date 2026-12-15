@@ -1,7 +1,7 @@
 -- 0030: provider profile rows, fleet_id trigger, atomic claim/quote RPCs, push triggers (no-op without Vault secrets).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'd@test.local',  '{"role":"driver"}'),
@@ -49,6 +49,7 @@ insert into public.jobs (id, driver_id, mechanic_id, status, request_type) value
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
 select throws_ok($$select public.claim_job('aaaaaaaa-1111-0000-0000-000000000001', 'repair', 100, 200, 'c')$$, '42501', null, 'a driver cannot claim');
+select throws_ok($$select public.claim_job('aaaaaaaa-1111-0000-0000-000000000004', null)$$, '22023', null, 'null claim kind is rejected');
 
 set local request.jwt.claims = '{"sub":"cccccccc-0000-0000-0000-000000000003","role":"authenticated"}';
 select lives_ok($$select public.claim_job('aaaaaaaa-1111-0000-0000-000000000001', 'repair', 100, 200, 'c')$$, 'mechanic claims a repair job');
