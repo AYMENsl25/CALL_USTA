@@ -2,7 +2,7 @@
 -- writable columns, rpc_fleet_decide_job is atomic (quote accept + tow).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'd1@test.local', '{"role":"driver"}'),
@@ -45,7 +45,9 @@ select throws_ok($$select public.rpc_fleet_decide_job('aaaaaaaa-1111-0000-0000-0
 set local request.jwt.claims = '{"sub":"dddddddd-0000-0000-0000-000000000004","role":"authenticated"}';
 select throws_ok($$update public.jobs set price_range_min = 1 where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'P0001', null, 'manager cannot change price');
 select throws_ok($$update public.jobs set mechanic_id = null where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'P0001', null, 'manager cannot change mechanic');
-select lives_ok($$update public.jobs set status = 'range_accepted', range_decided_at = now() where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'manager can approve');
+select throws_ok($$update public.jobs set status = 'accepted' where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'P0001', null, 'manager cannot skip range approval state');
+select throws_ok($$update public.jobs set range_decided_at = now() where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'P0001', null, 'manager cannot edit audit columns without a decision');
+select lives_ok($$update public.jobs set status = 'range_accepted', range_approved_by = auth.uid(), range_decided_at = now() where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'manager can approve');
 select is((select status::text from public.jobs where id = 'aaaaaaaa-1111-0000-0000-000000000001'), 'range_accepted', 'J1 approved');
 
 -- quote approval accepts the pending quote

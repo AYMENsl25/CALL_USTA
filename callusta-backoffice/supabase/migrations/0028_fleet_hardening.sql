@@ -62,9 +62,45 @@ begin
     if (to_jsonb(new) - allowed) is distinct from (to_jsonb(old) - allowed) then
       raise exception 'Fleet managers can only record an approval or decline on a job.';
     end if;
-    if new.status::text is distinct from old.status::text
-       and new.status::text not in ('range_accepted', 'accepted', 'cancelled') then
-      raise exception 'Fleet managers can only approve or decline a pending job.';
+    if new.status::text is distinct from old.status::text then
+      if old.status::text = 'range_pending_fleet_approval'
+         and new.status::text not in ('range_accepted', 'cancelled') then
+        raise exception 'Range approval must become range_accepted or cancelled.';
+      elsif old.status::text = 'fleet_approval_pending'
+         and new.status::text not in ('accepted', 'cancelled') then
+        raise exception 'Quote approval must become accepted or cancelled.';
+      elsif old.status::text = 'tow_pending_fleet_approval'
+         and new.status::text not in ('accepted', 'cancelled') then
+        raise exception 'Tow approval must become accepted or cancelled.';
+      end if;
+
+      if new.status::text = 'cancelled' then
+        if new.cancelled_by is distinct from 'fleet_manager' then
+          raise exception 'Fleet declines must record the fleet-manager decision.';
+        end if;
+      elsif old.status::text = 'range_pending_fleet_approval'
+         and (new.range_approved_by is distinct from auth.uid()
+              or new.range_decided_at is null) then
+        raise exception 'Range approvals must record the approving fleet manager.';
+      elsif old.status::text = 'fleet_approval_pending'
+         and (new.quote_approved_by is distinct from auth.uid()
+              or new.quote_decided_at is null) then
+        raise exception 'Quote approvals must record the approving fleet manager.';
+      elsif old.status::text = 'tow_pending_fleet_approval'
+         and (new.tow_approved_by is distinct from auth.uid()
+              or new.tow_decided_at is null) then
+        raise exception 'Tow approvals must record the approving fleet manager.';
+      end if;
+    elsif (to_jsonb(new) -> 'range_approved_by') is distinct from (to_jsonb(old) -> 'range_approved_by')
+       or (to_jsonb(new) -> 'range_decided_at') is distinct from (to_jsonb(old) -> 'range_decided_at')
+       or (to_jsonb(new) -> 'quote_approved_by') is distinct from (to_jsonb(old) -> 'quote_approved_by')
+       or (to_jsonb(new) -> 'quote_decided_at') is distinct from (to_jsonb(old) -> 'quote_decided_at')
+       or (to_jsonb(new) -> 'tow_approved_by') is distinct from (to_jsonb(old) -> 'tow_approved_by')
+       or (to_jsonb(new) -> 'tow_decided_at') is distinct from (to_jsonb(old) -> 'tow_decided_at')
+       or (to_jsonb(new) -> 'cancel_reason') is distinct from (to_jsonb(old) -> 'cancel_reason')
+       or (to_jsonb(new) -> 'cancelled_by') is distinct from (to_jsonb(old) -> 'cancelled_by')
+       or (to_jsonb(new) -> 'fleet_decision_reason') is distinct from (to_jsonb(old) -> 'fleet_decision_reason') then
+      raise exception 'Fleet managers must approve or decline with a status transition.';
     end if;
     return new;
   end if;
