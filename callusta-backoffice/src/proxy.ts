@@ -7,8 +7,6 @@ import { updateSession } from "@/lib/supabase/proxy-session";
 // guard in src/lib/agents/guard.ts.
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/kvkk", "/hesap", "/api/agents"];
 
-const ROLE_COOKIE = "cu_role_chosen";
-
 // A redirect must carry the session cookies Supabase just refreshed, or the new tokens are lost.
 function redirectWithCookies(url: URL, from: NextResponse) {
   const res = NextResponse.redirect(url);
@@ -30,17 +28,6 @@ export async function proxy(request: NextRequest) {
     const s = await updateSession(request);
     response = s.response;
     signedIn = Boolean(s.user);
-    // Gate on role_chosen for protected pages only. The cookie remembers (per user id)
-    // that the check passed, so this costs one query per sign-in, not per request.
-    if (s.user && !isPublic && !pathname.startsWith("/onboarding") && request.cookies.get(ROLE_COOKIE)?.value !== s.user.id) {
-      const { data } = await s.supabase.from("profiles").select("role_chosen").eq("id", s.user.id).single();
-      if (data && !data.role_chosen) {
-        const url = request.nextUrl.clone();
-        url.pathname = "/onboarding/role";
-        return redirectWithCookies(url, response);
-      }
-      if (data) response.cookies.set(ROLE_COOKIE, s.user.id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
-    }
   }
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();
