@@ -83,7 +83,7 @@ $$;
 revoke execute on function public.force_job_fleet_id() from public, anon, authenticated;
 
 create trigger before_jobs_force_fleet_id
-  before insert on public.jobs
+  before insert or update of driver_id, fleet_id on public.jobs
   for each row execute function public.force_job_fleet_id();
 
 -- ============================================================

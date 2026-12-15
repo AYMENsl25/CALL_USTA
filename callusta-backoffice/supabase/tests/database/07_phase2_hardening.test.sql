@@ -1,7 +1,7 @@
 -- 0030: provider profile rows, fleet_id trigger, atomic claim/quote RPCs, push triggers (no-op without Vault secrets).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'd@test.local',  '{"role":"driver"}'),
@@ -35,6 +35,11 @@ select is((select count(*)::int from public.towing_company_profiles where id = '
 insert into public.jobs (id, driver_id, fleet_id, status, request_type) values
   ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'ffffffff-0000-0000-0000-00000000000f', 'requested', 'repair');
 select is((select fleet_id from public.jobs where id = 'aaaaaaaa-1111-0000-0000-000000000001'), null, 'forged fleet_id ignored for a non-fleet driver');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select lives_ok($$update public.jobs set fleet_id = 'ffffffff-0000-0000-0000-00000000000f' where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$, 'driver cannot reassign an existing job to a fleet');
+reset role;
+select is((select fleet_id from public.jobs where id = 'aaaaaaaa-1111-0000-0000-000000000001'), null, 'update keeps fleet_id sourced from the driver profile');
 insert into public.jobs (id, driver_id, status, request_type) values
   ('aaaaaaaa-1111-0000-0000-000000000002', 'dddddddd-0000-0000-0000-000000000004', 'requested', 'repair');
 select is((select fleet_id from public.jobs where id = 'aaaaaaaa-1111-0000-0000-000000000002'), 'ffffffff-0000-0000-0000-00000000000f'::uuid, 'fleet driver job gets the fleet id');
