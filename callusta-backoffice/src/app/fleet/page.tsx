@@ -3,6 +3,7 @@ import { demoAge, type JobRow } from "@/lib/demo/db";
 import { getFleetData } from "@/lib/data/fleet";
 import ShowOnMap from "./ShowOnMap";
 import { getProfile } from "@/lib/auth/profile";
+import { isPublicDemoBuild } from "@/lib/supabase/config";
 import { approveFleetJob, declineFleetJob, generateFleetInvite } from "./actions";
 import EscalationAlert from "./EscalationAlert";
 import FleetLive, { type TruckView } from "./FleetLive";
@@ -82,6 +83,7 @@ function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: st
 
 export default async function FleetDashboardPage({ searchParams }: PageProps<"/fleet">) {
   const profile = await getProfile();
+  const publicDemo = isPublicDemoBuild();
   const requestTime = new Date();
   const t = FLEET_DICT[await getLang()];
   // Client components get plain strings only (no functions across the server boundary).
@@ -175,6 +177,7 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
 
   return (
     <div className="flex flex-col gap-10">
+      {publicDemo && <p role="note" className="rounded-xl border border-panel-line bg-white px-4 py-3 text-sm text-muted">{t.publicDemoReadOnly}</p>}
       <section className="relative overflow-hidden rounded-3xl bg-ink p-5 text-white sm:p-8">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent/25 blur-3xl" />
         <p className="relative inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
@@ -278,24 +281,28 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
-                      <form action={approveFleetJob.bind(null, j.id, j.status)}>
-                        <button type="submit" className="btn-primary w-full sm:w-auto">{t.jobs.approve}</button>
-                      </form>
+                      {!publicDemo && (
+                        <form action={approveFleetJob.bind(null, j.id, j.status)}>
+                          <button type="submit" className="btn-primary w-full sm:w-auto">{t.jobs.approve}</button>
+                        </form>
+                      )}
                       {j.truck_plate && fleetPlates.has(j.truck_plate) && <ShowOnMap plate={j.truck_plate} label={t.jobs.showOnMap} urgent={escalated} />}
                     </div>
                   </div>
-                  <form
-                    action={async (formData: FormData) => {
-                      "use server";
-                      await declineFleetJob(j.id, String(formData.get("reason") ?? ""));
-                    }}
-                    className="flex gap-2"
-                  >
-                    <input name="reason" placeholder={t.jobs.reasonPlaceholder} aria-label={t.jobs.reasonLabel} className="field mt-0 flex-1" />
-                    <button type="submit" className="rounded-lg border border-red-700 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50">
-                      {t.jobs.decline}
-                    </button>
-                  </form>
+                  {!publicDemo && (
+                    <form
+                      action={async (formData: FormData) => {
+                        "use server";
+                        await declineFleetJob(j.id, String(formData.get("reason") ?? ""));
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input name="reason" placeholder={t.jobs.reasonPlaceholder} aria-label={t.jobs.reasonLabel} className="field mt-0 flex-1" />
+                      <button type="submit" className="rounded-lg border border-red-700 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                        {t.jobs.decline}
+                      </button>
+                    </form>
+                  )}
                 </div>
               );
             })}
@@ -373,9 +380,11 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
             </ul>
           )}
           <p className="mb-3 text-xs text-muted">{t.team.inviteNote}</p>
-          <form action={generateFleetInvite} className="mb-3">
-            <button type="submit" className="btn-primary">{t.team.createInvite}</button>
-          </form>
+          {!publicDemo && (
+            <form action={generateFleetInvite} className="mb-3">
+              <button type="submit" className="btn-primary">{t.team.createInvite}</button>
+            </form>
+          )}
           {invites.length > 0 && (
             <ul className="flex flex-col gap-1 text-xs">
               {invites.map((inv) => {

@@ -2,9 +2,19 @@
 
 Fleet + Support, one Next.js app (ADR-9 in the [Chassis doc](https://claude.ai/code/artifact/4c1de010-9aa9-41b1-ad67-fe1ba0f2456f)). Not for drivers or mechanics — that's the Expo app in `../callusta-app/`.
 
-**Demo mode:** no database. Supabase was removed; data lives in memory in
-`src/lib/demo/db.ts` (seeded fleet, drivers and pending approvals) and resets
-when the server restarts. Password for every demo account: `demo1234`.
+**Demo mode:** when Supabase is unset, data lives in memory in
+`src/lib/demo/db.ts` (seeded fictional fleets, drivers and pending approvals)
+and resets when the server restarts. Password for every demo account:
+`demo1234`.
+
+For a public showcase deployment, set `NEXT_PUBLIC_DEMO=1` and a server-only
+`DEMO_SESSION_SECRET` (at least 32 random bytes), and do not configure Supabase
+credentials. Public demo sessions are signed and expire after eight hours.
+When the demo flag is set, Supabase configuration is ignored so the demo cannot
+read or mutate live database rows.
+The demo dashboard is read-only, fleet data is tenant-filtered, and signup and
+account-request collection are disabled. The demo credentials and all seeded
+data are public fiction; never enter real personal or fleet information.
 
 | Login | Fleet | Use it for |
 |---|---|---|

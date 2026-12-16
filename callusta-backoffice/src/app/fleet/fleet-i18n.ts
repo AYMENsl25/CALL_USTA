@@ -54,6 +54,7 @@ const tr = {
   summary: (trucks: number, drivers: number, vkn: string | null, days: number | undefined) =>
     `${trucks} tır · ${drivers} şoför${vkn ? ` · VKN ${vkn}` : ""} · ödeme vadesi ${days} gün.`,
   summary2: "Şoförlerinizin tüm tamir ve çekici talepleri, tutarı ne olursa olsun onayınıza gelir.",
+  publicDemoReadOnly: "Tanıtım ortamı salt okunurdur; kararlar ve davet bağlantıları kapalıdır.",
   kpi: {
     trucks: "Yolda / toplam tır",
     trucksSub: (broken: number, stale: number) => `${broken} arızalı · ${stale} konum eski`,
@@ -183,6 +184,7 @@ const en: FleetDict = {
   summary: (trucks, drivers, vkn, days) =>
     `${trucks} trucks · ${drivers} drivers${vkn ? ` · Tax no. ${vkn}` : ""} · payment terms ${days} days.`,
   summary2: "Every repair and tow request from your drivers comes to you for approval, whatever the amount.",
+  publicDemoReadOnly: "This public showcase is read-only. Decisions and invite links are disabled.",
   kpi: {
     trucks: "Moving / total trucks",
     trucksSub: (broken, stale) => `${broken} broken down · ${stale} location stale`,

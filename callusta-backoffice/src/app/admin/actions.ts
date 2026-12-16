@@ -1,0 +1,41 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getProfile } from "@/lib/auth/profile";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+export async function reviewFleet(formData: FormData) {
+  const profile = await getProfile();
+  if (!profile || !["admin", "support_agent"].includes(profile.role)) redirect("/login");
+  if (!isSupabaseConfigured()) redirect("/admin/applications?result=unavailable");
+
+  const id = formData.get("fleet_id");
+  const decision = formData.get("decision");
+  const note = formData.get("review_note");
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) redirect("/admin/applications?result=invalid");
+  if (decision !== "approved" && decision !== "blocked") redirect("/admin/applications?result=invalid");
+  if (typeof note !== "string" || note.length > 500 || (decision === "blocked" && !note.trim())) {
+    redirect("/admin/applications?result=note-required");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("fleets")
+    .update({ status: decision, reviewed_by: profile.id, reviewed_at: new Date().toISOString(), review_note: note.trim() || null })
+    .eq("id", id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    console.error("fleet review failed", error.code);
+    redirect("/admin/applications?result=failed");
+  }
+  if (!data) redirect("/admin/applications?result=already-reviewed");
+
+  revalidatePath("/admin/applications");
+  revalidatePath("/fleet");
+  redirect(`/admin/applications?result=${decision}`);
+}

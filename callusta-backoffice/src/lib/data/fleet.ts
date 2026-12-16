@@ -1,5 +1,5 @@
 import { db, newId, type FleetDriverRow, type FleetInviteRow, type FleetInvoiceRow, type JobRow, type QuoteRow, type TruckRow } from "@/lib/demo/db";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isPublicDemoBuild, isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 // Fleet dashboard data. Real mode = the per-request server client (user JWT,
@@ -35,13 +35,20 @@ const JOB_COLS =
 
 export async function getFleetData(fleetId: string): Promise<FleetData> {
   if (!isSupabaseConfigured()) {
+    const jobs = db.jobs
+      .filter((job) => job.fleet_id === fleetId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const jobIds = new Set(jobs.map((job) => job.id));
+    const roster = db.fleet_drivers.filter((row) => row.fleet_id === fleetId);
     return {
       fleet: await getFleetInfo(fleetId),
-      jobs: db.jobs.filter((j) => j.fleet_id === fleetId).sort((x, y) => y.created_at.localeCompare(x.created_at)),
-      quotes: db.quotes,
-      roster: db.fleet_drivers.filter((r) => r.fleet_id === fleetId),
-      names: Object.fromEntries(db.profiles.map((p) => [p.id, p.full_name])),
-      invites: db.fleet_invites.filter((i) => i.fleet_id === fleetId),
+      jobs,
+      quotes: db.quotes.filter((quote) => jobIds.has(quote.job_id)),
+      roster,
+      names: Object.fromEntries(
+        db.profiles.filter((profile) => profile.fleet_id === fleetId).map((profile) => [profile.id, profile.full_name])
+      ),
+      invites: isPublicDemoBuild() ? [] : db.fleet_invites.filter((invite) => invite.fleet_id === fleetId),
       invoices: db.fleet_invoices.filter((i) => i.fleet_id === fleetId),
       trucks: db.trucks.filter((t) => t.fleet_id === fleetId),
     };
@@ -97,6 +104,7 @@ type Gate = "range" | "quote" | "tow";
 
 /** Approve a job at the gate its current status sits at (real mode: rpc_fleet_decide_job checks role + fleet). */
 export async function approveJob(jobId: string, status: string, gate: Gate, managerId: string, fleetId: string) {
+  if (isPublicDemoBuild()) throw new Error("Fleet changes are disabled in the public demo.");
   const nowIso = new Date().toISOString();
   if (!isSupabaseConfigured()) {
     const job = db.jobs.find((j) => j.id === jobId);
@@ -120,6 +128,7 @@ export async function approveJob(jobId: string, status: string, gate: Gate, mana
 }
 
 export async function declineJob(jobId: string, reason: string, fleetId: string) {
+  if (isPublicDemoBuild()) throw new Error("Fleet changes are disabled in the public demo.");
   const r = reason.trim() || null;
   const patch = { status: "cancelled", cancel_reason: r, cancelled_by: "fleet_manager", fleet_decision_reason: r };
   if (!isSupabaseConfigured()) {
@@ -132,6 +141,7 @@ export async function declineJob(jobId: string, reason: string, fleetId: string)
 }
 
 export async function createInvite(fleetId: string) {
+  if (isPublicDemoBuild()) throw new Error("Fleet changes are disabled in the public demo.");
   if (!isSupabaseConfigured()) {
     const now = new Date();
     db.fleet_invites.unshift({

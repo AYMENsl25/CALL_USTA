@@ -1,6 +1,6 @@
 import { addLead } from "@/lib/demo/db";
 import { getProfile } from "@/lib/auth/profile";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isPublicDemoBuild, isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 export type AccountRequest = {
@@ -17,6 +17,7 @@ export type AccountRequest = {
  * Returns false on failure.
  */
 export async function submitAccountRequest(req: AccountRequest): Promise<boolean> {
+  if (isPublicDemoBuild()) return false;
   if (!isSupabaseConfigured()) {
     addLead(req);
     return true;

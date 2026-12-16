@@ -3,10 +3,12 @@
 import { createFleetForSignedInUser, submitAccountRequest } from "@/lib/data/accounts";
 import { AUTH_DICT } from "../auth-i18n";
 import { getLang } from "../get-lang";
+import { isPublicDemoBuild } from "@/lib/supabase/config";
 import { isAccountType, vehicleTypes, type FieldName, type LeadState } from "./types";
 
 export async function submitAccount(_previous: LeadState, data: FormData): Promise<LeadState> {
   const t = AUTH_DICT[await getLang()].hesap;
+  if (isPublicDemoBuild()) return { errors: { type: t.demoDisabled }, success: false };
   const errors: LeadState["errors"] = {};
   const type = data.get("type");
   if (!isAccountType(type)) return { errors: { type: t.badType }, success: false };

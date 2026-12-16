@@ -86,7 +86,7 @@ const tr = {
   },
   noAccess: {
     title: "Bu hesap filo paneli için değil",
-    sub: "Şoför ve usta hesapları burada değil, Usta Çağır uygulamasında kullanılır. Destek ve yönetici hesapları için de burada henüz bir sayfa yok — o portal ayrı bir uygulama olarak yeniden hazırlanıyor. Filo yöneticisiyseniz ve bir hata olduğunu düşünüyorsanız yöneticiyle iletişime geçin.",
+    sub: "Şoför ve usta hesapları Usta Çağır uygulamasında kullanılır. Destek ve yönetici hesapları başvuru inceleme paneline erişir. Filo yöneticisiyseniz ve bu hesabın yanlış olduğunu düşünüyorsanız, filo başvurunuzda kullandığınız hesapla giriş yapın veya yöneticinizle iletişime geçin.",
     signOut: "Çıkış yap",
   },
   hesap: {
@@ -100,6 +100,7 @@ const tr = {
     fleetCount: "Tır / kamyon sayısını rakamla girin.",
     kvkk: "Devam etmek için KVKK onayınızı verin.",
     failed: "Kaydınız alınamadı. Biraz sonra tekrar deneyin.",
+    demoDisabled: "Bu tanıtım sürümünde başvuru alınmıyor.",
     fleetCreated: "Filo hesabınız oluşturuldu ve onay bekliyor. Firmanızı doğruladıktan sonra sizi arayacağız.",
   },
 };
@@ -187,7 +188,7 @@ const en: AuthDict = {
   },
   noAccess: {
     title: "This account isn't for the fleet panel",
-    sub: "Driver and mechanic accounts are used in the Usta Çağır app, not here. There's no page here yet for support and admin accounts either — that portal is being rebuilt as a separate app. If you're a fleet manager and think this is a mistake, contact your administrator.",
+    sub: "Driver and mechanic accounts use the Usta Çağır app. Support and admin accounts can access the application review panel. If you're a fleet manager, sign in with the account you used for your fleet application or contact your administrator.",
     signOut: "Sign out",
   },
   hesap: {
@@ -201,6 +202,7 @@ const en: AuthDict = {
     fleetCount: "Enter the number of trucks as digits.",
     kvkk: "Accept the KVKK notice to continue.",
     failed: "We couldn't save your request. Try again shortly.",
+    demoDisabled: "Account requests are disabled in this public demo.",
     fleetCreated: "Your fleet account was created and is awaiting approval. We'll call you once your company is verified.",
   },
 };
