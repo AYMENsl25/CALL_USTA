@@ -17,7 +17,7 @@ One Next.js app with a dashboard for each role: fleet managers, drivers, mechani
 | ![Application review](docs/screenshots/06-admin-application-review.png) | ![User management](docs/screenshots/07-admin-users.png) |
 | **Fleet dashboard** | **Fleet overview (demo data)** |
 | ![Fleet dashboard](docs/screenshots/08-fleet-dashboard.png) | ![Fleet overview](docs/screenshots/11-demo-fleet-overview.png) |
-| **Live map (demo data)** | **Job approvals (demo data)** |
+| **Live map** | **Job approvals** |
 | ![Live map](docs/screenshots/12-demo-live-map.png) | ![Job approvals](docs/screenshots/13-demo-job-approvals.png) |
 | **Fleet vehicles** | **Fleet dashboard on a phone** |
 | ![Fleet vehicles](docs/screenshots/09-fleet-vehicles.png) | <img src="docs/screenshots/10-fleet-mobile.png" alt="Fleet dashboard on a phone" width="260"> |
