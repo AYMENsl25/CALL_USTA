@@ -54,7 +54,7 @@ Both use the same Supabase database, where row-level security decides what each 
 | Fleet dashboard | Application review |
 |---|---|
 | ![Fleet dashboard](docs/images/web/08-fleet-dashboard.png) | ![Application review](docs/images/web/06-admin-application-review.png) |
-| **Job approvals (demo data)** | **Live map (demo data)** |
+| **Job approvals** | **Live map** |
 | ![Job approvals](docs/images/web/13-demo-job-approvals.png) | ![Live map](docs/images/web/12-demo-live-map.png) |
 
 All names, companies and plates in these images are made up. The live map currently works with demo data only; real truck locations are not connected yet.
