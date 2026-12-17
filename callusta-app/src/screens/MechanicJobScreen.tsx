@@ -1,16 +1,18 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
+import { marketPrice } from '../lib/priceStats';
 import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RootStackParamList } from '../navigation/types';
 import { Screen, Card, PrimaryButton, OutlineButton } from '../components/ui';
 import { Bolt, Pin, Check } from '../components/Icon';
-import { colors, radii } from '../theme';
+import { Rise } from '../components/Motion';
+import { colors, fonts, radii } from '../theme';
 import { towPartner, towFeeDefault, repairDurationMin, quoteTotal } from '../data/fixtures';
 import { describeIssue } from '../data/issues';
 import { mechanicRepository, getPreviewJobId, getJobMediaUrls, JobRow } from '../data/jobsRepository';
-import { haversineMiles, estimateEtaMin } from '../lib/geo';
-import { supabase } from '../lib/supabase';
+import { haversineKm, estimateEtaMin } from '../lib/geo';
 import { useI18n } from '../i18n';
+import { formatTRY } from '../lib/money';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MechanicJob'>;
 
@@ -75,7 +77,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
   const [rangeMin, setRangeMin] = useState('');
   const [rangeMax, setRangeMax] = useState('');
   const [rangeComment, setRangeComment] = useState('');
-  const [towPrice, setTowPrice] = useState('95');
+  const [towPrice, setTowPrice] = useState('3500');
   // ADR-12/§7.3/§7.6 — priority-1's drop-off is THIS mechanic's own shop,
   // known before the job row itself is updated with it (claimAndQuoteTowJob
   // only writes dropoff_* once the claim actually lands) — fetched once so
@@ -94,22 +96,30 @@ export default function MechanicJobScreen({ navigation }: Props) {
     }
     mechanicRepository.getPreviewJob(previewId).then(async (j) => {
       setJob(j);
-      setStage('request');
+      setStage(
+        j?.status === 'range_proposed'
+          ? 'awaiting_range'
+          : j?.status === 'range_accepted'
+            ? 'awaiting_range'
+            : j?.status === 'awaiting_tow_for_repair'
+              ? 'awaiting_tow_delivery'
+              : j?.status === 'mechanic_en_route' || j?.status === 'on_site_assessment'
+                ? 'assessment'
+                : j?.status === 'quoted' || j?.status === 'fleet_approval_pending' || j?.status === 'tow_pending_fleet_approval'
+                  ? 'tow_awaiting_approval'
+                  : 'request'
+      );
       if (j) {
         const { photoUrl: p, videoUrl: v } = await getJobMediaUrls(j);
         setPhotoUrl(p);
         setHasVideo(!!v);
       }
     });
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) return;
-      const { data: mp } = await supabase.from('mechanic_profiles').select('shop_address, shop_lat, shop_lng').eq('id', data.user.id).maybeSingle();
-      if (mp) setOwnShop({ address: mp.shop_address, lat: mp.shop_lat, lng: mp.shop_lng });
-    });
+    mechanicRepository.getOwnShop().then((shop) => shop && setOwnShop(shop));
   }, []);
 
   const issue = job
-    ? describeIssue(t, job.category, job.subcategory, job.description ?? '')
+    ? describeIssue(t, job.category, job.subcategory, job.description_tr || job.description || '')
     : { summary: t('issue.notSure'), note: '' };
 
   // ADR-12/§7.3 — this tow_and_repair job already exhausted priority-1
@@ -117,7 +127,15 @@ export default function MechanicJobScreen({ navigation }: Props) {
   // range instead. Computed from the job as claimed/previewed, not
   // re-derived per render, since it shouldn't change mid-flow.
   const isRemoteEstimate = job?.request_type === 'tow_and_repair' && job?.released_to_towing_companies === true;
+  const market = marketPrice(job?.category ?? null, job?.subcategory);
   const isFallbackTow = job?.request_type === 'tow_only' && job?.released_to_towing_mechanics === true;
+
+  // Claiming is binding for the driver — ask once before it lands.
+  const confirmClaim = (go: () => void) =>
+    Alert.alert(t('mechanicJob.confirmClaimTitle'), t('mechanicJob.confirmClaimBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('mechanicJob.confirmClaimYes'), onPress: go },
+    ]);
 
   const sendRange = async () => {
     const previewId = getPreviewJobId();
@@ -130,7 +148,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
       : await mechanicRepository.claimJob(previewId, { min, max, comment: rangeComment.trim() });
     setClaiming(false);
     if (!claimed) {
-      Alert.alert('Already taken', 'Another mechanic claimed this job first.');
+      Alert.alert(t('mechanicJob.alreadyTakenTitle'), t('mechanicJob.alreadyTakenBody'));
       navigation.navigate('MechanicDashboard');
       return;
     }
@@ -165,7 +183,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
       } else if (stageRef.current === 'awaiting_tow_delivery' && j?.status === 'on_site_assessment') {
         setStage('assessment');
       } else if (j?.status === 'cancelled') {
-        Alert.alert('Range declined', 'The driver declined the price range — no charge either way.');
+        Alert.alert(t('mechanicJob.rangeDeclinedTitle'), t('mechanicJob.rangeDeclinedBody'));
         navigation.navigate('MechanicDashboard');
       }
     };
@@ -188,7 +206,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
       : await mechanicRepository.claimAndQuoteTowJob(previewId, [{ key: 'tow', amount }], amount);
     setClaiming(false);
     if (!claimed) {
-      Alert.alert('Already taken', 'Another mechanic claimed this job first.');
+      Alert.alert(t('mechanicJob.alreadyTakenTitle'), t('mechanicJob.alreadyTakenBody'));
       navigation.navigate('MechanicDashboard');
       return;
     }
@@ -207,7 +225,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
       if (j?.status === 'accepted') {
         navigation.navigate('MechanicTracking');
       } else if (j?.status === 'cancelled') {
-        Alert.alert('Declined', j.fleet_decision_reason || j.cancel_reason || 'This tow price was declined.');
+        Alert.alert(t('mechanicJob.declinedTitle'), j.fleet_decision_reason || j.cancel_reason || t('mechanicJob.towPriceDeclined'));
         navigation.navigate('MechanicDashboard');
       }
     };
@@ -287,7 +305,8 @@ export default function MechanicJobScreen({ navigation }: Props) {
         <Text style={styles.title}>{t('mechanicJob.newRequest')}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Card>
+        {/* New job "drops in" from above, like an incoming request card. */}
+        <Rise y={-40}><Card>
           <View style={[styles.row, isRTL && styles.rowReverse]}>
             <Bolt size={20} />
             <Text style={styles.issueTitle}>{issue.summary}</Text>
@@ -295,7 +314,14 @@ export default function MechanicJobScreen({ navigation }: Props) {
           {job?.blocking_traffic && (
             <View style={[styles.row, isRTL && styles.rowReverse, { marginTop: 10 }]}>
               <Pin size={18} />
-              <Text style={styles.muted}>⚠ Driver reports blocking traffic</Text>
+              <Text style={styles.muted}>⚠ {t('towingJob.blockingTraffic')}</Text>
+            </View>
+          )}
+          {!!job?.safety_flags?.length && (
+            <View style={[styles.row, isRTL && styles.rowReverse, { marginTop: 10, flexWrap: 'wrap' }]}>
+              {job.safety_flags.map((f) => (
+                <Text key={f} style={styles.flagChip}>⚠ {t(`agent.flag.${f}`)}</Text>
+              ))}
             </View>
           )}
           {(photoUrl || hasVideo) && (
@@ -304,16 +330,16 @@ export default function MechanicJobScreen({ navigation }: Props) {
               {hasVideo && (
                 <View style={[styles.thumb, styles.thumbPlaceholder]}>
                   <Check size={20} color={colors.accentDark} strokeWidth={3} />
-                  <Text style={styles.mutedTiny}>Video attached</Text>
+                  <Text style={styles.mutedTiny}>{t('home.videoAttached')}</Text>
                 </View>
               )}
             </View>
           )}
           {issue.note && <Text style={styles.quoteNote}>&ldquo;{issue.note}&rdquo;</Text>}
-        </Card>
+        </Card></Rise>
 
         {stage === 'request' && (
-          <View style={[styles.actionsRow, isRTL && styles.rowReverse]}>
+          <Rise i={3} style={[styles.actionsRow, isRTL && styles.rowReverse]}>
             <View style={{ flex: 1 }}>
               <OutlineButton label={t('mechanicJob.decline')} onPress={() => navigation.navigate('MechanicDashboard')} />
             </View>
@@ -329,7 +355,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
                 }
               />
             </View>
-          </View>
+          </Rise>
         )}
 
         {stage === 'tow_quote_form' && (
@@ -343,13 +369,13 @@ export default function MechanicJobScreen({ navigation }: Props) {
               const dropoffLat = isFallbackTow ? job?.dropoff_lat : ownShop?.lat;
               const dropoffLng = isFallbackTow ? job?.dropoff_lng : ownShop?.lng;
               const canEstimate = job?.lat != null && job?.lng != null && dropoffLat != null && dropoffLng != null;
-              const miles = canEstimate ? haversineMiles({ latitude: job!.lat!, longitude: job!.lng! }, { latitude: dropoffLat!, longitude: dropoffLng! }) : null;
+              const km = canEstimate ? haversineKm({ latitude: job!.lat!, longitude: job!.lng! }, { latitude: dropoffLat!, longitude: dropoffLng! }) : null;
               return (
                 <View style={{ gap: 2, marginBottom: 4 }}>
-                  <Text style={styles.formTitle}>Route</Text>
-                  <Text style={styles.muted}>Drop-off: {dropoffAddr || 'Not on file'}</Text>
+                  <Text style={styles.formTitle}>{t('common.route')}</Text>
+                  <Text style={styles.muted}>{t('common.dropoff', { address: dropoffAddr || t('common.notOnFile') })}</Text>
                   <Text style={styles.mutedSmallBold}>
-                    {miles != null ? `~${Math.round(miles)} mi · ~${estimateEtaMin(miles)} min drive` : 'No distance estimate available — address only.'}
+                    {km != null ? t('common.routeEstimate', { km: Math.round(km), min: estimateEtaMin(km) }) : t('common.noDistance')}
                   </Text>
                 </View>
               );
@@ -357,19 +383,19 @@ export default function MechanicJobScreen({ navigation }: Props) {
             <Text style={styles.formTitle}>{t('mechanicJob.towPriceFormTitle')}</Text>
             <Text style={styles.muted}>{t('mechanicJob.towPriceFormNote')}</Text>
             <View style={styles.field}>
-              <Text style={styles.fieldPrefix}>$</Text>
+              <Text style={styles.fieldPrefix}>₺</Text>
               <TextInput
                 style={styles.fieldInput}
                 value={towPrice}
                 onChangeText={setTowPrice}
                 keyboardType="number-pad"
-                placeholder="95"
+                placeholder="3500"
                 placeholderTextColor={colors.line}
               />
             </View>
             <PrimaryButton
               label={claiming ? '…' : t('mechanicJob.sendTowPrice')}
-              onPress={sendTowQuote}
+              onPress={() => confirmClaim(sendTowQuote)}
               disabled={claiming || !towPrice}
             />
           </View>
@@ -378,48 +404,56 @@ export default function MechanicJobScreen({ navigation }: Props) {
         {stage === 'tow_awaiting_approval' && (
           <View style={styles.stageCard}>
             <Text style={styles.formTitle}>{t('mechanicJob.towAwaitingTitle')}</Text>
-            <Text style={styles.muted}>{t('mechanicJob.towAwaitingNote', { amount: towPrice })}</Text>
+            <Text style={styles.muted}>{t('mechanicJob.towAwaitingNote', { amount: formatTRY(Number(towPrice)) })}</Text>
           </View>
         )}
 
         {stage === 'range_input' && (
           <View style={styles.stageCard}>
-            <Text style={styles.formTitle}>{isRemoteEstimate ? 'Give a sight-unseen price range' : 'Give a price range'}</Text>
+            <Text style={styles.formTitle}>{isRemoteEstimate ? t('mechanicJob.rangeTitleRemote') : t('mechanicJob.rangeTitle')}</Text>
             <Text style={styles.muted}>
               {isRemoteEstimate
                 ? job?.handoff_notes
-                  ? "Another mechanic already visited this truck in person and couldn't complete it on-site — see their findings below. Once the driver accepts, it gets towed to your shop for a real look before anything is firm; nothing about this range is final."
-                  : "Based only on the photos/video/description above — you haven't seen the truck. Once the driver accepts, it gets towed to your shop for a real look before anything is firm; nothing about this range is final."
-                : "Based on the reported issue only — not a platform estimate. The driver must accept this range before you're cleared to travel; the on-site exact price (later) is firm, no negotiation."}
+                  ? t('mechanicJob.rangeNoteHandoff')
+                  : t('mechanicJob.rangeNoteRemote')
+                : t('mechanicJob.rangeNote')}
             </Text>
             {isRemoteEstimate && job?.handoff_notes && (
               <View style={styles.handoffNotesBox}>
-                <Text style={styles.handoffNotesLabel}>On-site mechanic's findings</Text>
+                <Text style={styles.handoffNotesLabel}>{t('mechanicJob.handoffFindings')}</Text>
                 <Text style={styles.muted}>{job.handoff_notes}</Text>
+              </View>
+            )}
+            {market && (
+              <View style={styles.marketBox}>
+                <Text style={styles.handoffNotesLabel}>{t('mechanicJob.marketTitle')}</Text>
+                <Text style={styles.marketLine}>{t('mechanicJob.marketLine', { n: market.n, low: formatTRY(market.low), high: formatTRY(market.high), median: formatTRY(market.median) })}</Text>
+                <Text style={styles.muted}>{t('mechanicJob.marketNote')}</Text>
+                <OutlineButton label={t('mechanicJob.marketUse')} onPress={() => { setRangeMin(String(market.low)); setRangeMax(String(market.high)); }} />
               </View>
             )}
             <View style={[styles.fieldsRow, isRTL && styles.rowReverse]}>
               <View style={styles.field}>
-                <Text style={styles.fieldPrefix}>$</Text>
-                <TextInput style={styles.fieldInput} value={rangeMin} onChangeText={setRangeMin} keyboardType="number-pad" placeholder="150" placeholderTextColor={colors.line} />
+                <Text style={styles.fieldPrefix}>₺</Text>
+                <TextInput style={styles.fieldInput} value={rangeMin} onChangeText={setRangeMin} keyboardType="number-pad" placeholder="5000" placeholderTextColor={colors.line} />
               </View>
               <View style={styles.field}>
-                <Text style={styles.fieldPrefix}>$</Text>
-                <TextInput style={styles.fieldInput} value={rangeMax} onChangeText={setRangeMax} keyboardType="number-pad" placeholder="300" placeholderTextColor={colors.line} />
+                <Text style={styles.fieldPrefix}>₺</Text>
+                <TextInput style={styles.fieldInput} value={rangeMax} onChangeText={setRangeMax} keyboardType="number-pad" placeholder="9000" placeholderTextColor={colors.line} />
               </View>
             </View>
             <TextInput
               style={styles.commentInput}
               value={rangeComment}
               onChangeText={setRangeComment}
-              placeholder="Why the range — e.g. could be just a fuse, could be the harness"
+              placeholder={t('mechanicJob.rangeCommentPlaceholder')}
               placeholderTextColor={colors.line}
               multiline
               numberOfLines={3}
             />
             <PrimaryButton
-              label={claiming ? '…' : 'Send range & claim job'}
-              onPress={sendRange}
+              label={claiming ? '…' : t('mechanicJob.sendRange')}
+              onPress={() => confirmClaim(sendRange)}
               disabled={claiming || !rangeMin || !rangeMax || !rangeComment.trim()}
             />
           </View>
@@ -427,22 +461,20 @@ export default function MechanicJobScreen({ navigation }: Props) {
 
         {stage === 'awaiting_range' && (
           <View style={styles.stageCard}>
-            <Text style={styles.formTitle}>Waiting for the driver</Text>
+            <Text style={styles.formTitle}>{t('mechanicJob.awaitingRangeTitle')}</Text>
             <Text style={styles.muted}>
               {isRemoteEstimate
-                ? `$${rangeMin}–$${rangeMax} sent. The truck gets towed to your shop once the driver accepts.`
-                : `$${rangeMin}–$${rangeMax} sent. You'll be cleared to travel once the driver accepts.`}
+                ? t('mechanicJob.awaitingRangeRemote', { min: formatTRY(Number(rangeMin)), max: formatTRY(Number(rangeMax)) })
+                : t('mechanicJob.awaitingRange', { min: formatTRY(Number(rangeMin)), max: formatTRY(Number(rangeMax)) })}
             </Text>
           </View>
         )}
 
         {stage === 'awaiting_tow_delivery' && (
           <View style={styles.stageCard}>
-            <Text style={styles.formTitle}>Truck is on its way to you</Text>
+            <Text style={styles.formTitle}>{t('mechanicJob.towDeliveryTitle')}</Text>
             <Text style={styles.muted}>
-              A tow is delivering the truck to your shop{job?.dropoff_address ? ` (${job.dropoff_address})` : ''}.
-              You'll pick up the on-site assessment automatically once it arrives — nothing to do here in the
-              meantime.
+              {t('mechanicJob.towDeliveryNote', { address: job?.dropoff_address ? ` (${job.dropoff_address})` : '' })}
             </Text>
           </View>
         )}
@@ -478,8 +510,7 @@ export default function MechanicJobScreen({ navigation }: Props) {
                 <Text style={styles.fieldValue}>{towPartner}</Text>
               </View>
               <View style={styles.field}>
-                <Text style={styles.fieldPrefix}>$</Text>
-                <Text style={styles.fieldValue}>{towFeeDefault}</Text>
+                <Text style={styles.fieldValue}>{formatTRY(towFeeDefault)}</Text>
               </View>
             </View>
             <Text style={styles.muted}>{t('mechanicJob.towFeeNote')}</Text>
@@ -489,23 +520,21 @@ export default function MechanicJobScreen({ navigation }: Props) {
 
         {stage === 'handoff_notes' && (
           <View style={styles.stageCard}>
-            <Text style={styles.formTitle}>No shop of your own — release to the network</Text>
+            <Text style={styles.formTitle}>{t('mechanicJob.handoffTitle')}</Text>
             <Text style={styles.muted}>
-              This truck needs a shop. Write up what you found — a shop-based mechanic will use it to give a real
-              range, and the truck gets towed to them. You'll be paid a travel fee plus a small diagnostic cut for
-              this, added to the driver's bill — you won't do the repair yourself.
+              {t('mechanicJob.handoffNote')}
             </Text>
             <TextInput
               style={styles.commentInput}
               value={handoffNotes}
               onChangeText={setHandoffNotes}
-              placeholder="What you found — the actual fault, not just the driver's original description"
+              placeholder={t('mechanicJob.handoffPlaceholder')}
               placeholderTextColor={colors.line}
               multiline
               numberOfLines={4}
             />
             <PrimaryButton
-              label={sendingHandoff ? '…' : 'Release to the network'}
+              label={sendingHandoff ? '…' : t('mechanicJob.handoffBtn')}
               onPress={sendHandoff}
               disabled={sendingHandoff || !handoffNotes.trim()}
             />
@@ -514,12 +543,11 @@ export default function MechanicJobScreen({ navigation }: Props) {
 
         {stage === 'handoff_sent' && (
           <View style={styles.stageCard}>
-            <Text style={styles.formTitle}>Released</Text>
+            <Text style={styles.formTitle}>{t('mechanicJob.handoffSentTitle')}</Text>
             <Text style={styles.muted}>
-              A shop-based mechanic will pick this up from here. You'll be paid your travel fee and diagnostic cut
-              once the job completes.
+              {t('mechanicJob.handoffSentNote')}
             </Text>
-            <PrimaryButton label="Back to dashboard" onPress={() => navigation.replace('MechanicDashboard')} />
+            <PrimaryButton label={t('mechanicTracking.backToDashboard')} onPress={() => navigation.replace('MechanicDashboard')} />
           </View>
         )}
 
@@ -529,15 +557,14 @@ export default function MechanicJobScreen({ navigation }: Props) {
               {repairLocation === 'shop' ? t('mechanicJob.shopQuoteTitle') : t('mechanicJob.mobileQuoteTitle')}
             </Text>
             {repairLocation === 'shop' && towConfirmed && (
-              <Text style={styles.muted}>{t('mechanicJob.towIncludedNote', { fee: towFeeDefault, partner: towPartner })}</Text>
+              <Text style={styles.muted}>{t('mechanicJob.towIncludedNote', { fee: formatTRY(towFeeDefault), partner: towPartner })}</Text>
             )}
             <View style={[styles.fieldsRow, isRTL && styles.rowReverse]}>
               <View style={styles.field}>
-                <Text style={styles.fieldPrefix}>$</Text>
-                <Text style={styles.fieldValue}>{price}</Text>
+                <Text style={styles.fieldValue}>{formatTRY(Number(price))}</Text>
               </View>
               <View style={[styles.field, { width: 110, justifyContent: 'center' }]}>
-                <Text style={styles.fieldValue}>~{duration} min</Text>
+                <Text style={styles.fieldValue}>{t('mechanicJob.durationMin', { min: duration })}</Text>
               </View>
             </View>
             <PrimaryButton label={sending ? '…' : t('mechanicJob.sendQuote')} onPress={sendQuote} disabled={sending} />
@@ -561,6 +588,7 @@ const styles = StyleSheet.create({
   handoffNotesBox: { gap: 4, padding: 10, borderRadius: radii.md, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine },
   handoffNotesLabel: { fontSize: 11, fontWeight: '700', color: colors.ink },
   quoteNote: { fontStyle: 'italic', color: colors.muted, marginTop: 10 },
+  flagChip: { backgroundColor: colors.danger, color: '#fff', fontFamily: fonts.bodySemi, fontSize: 12, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   thumb: { width: 60, height: 60, borderRadius: 10, borderWidth: 2, borderColor: colors.line, borderStyle: 'dashed', backgroundColor: '#fff' },
   thumbPlaceholder: { alignItems: 'center', justifyContent: 'center', gap: 2 },
   mutedTiny: { color: colors.muted, fontSize: 9, textAlign: 'center' },
@@ -574,4 +602,6 @@ const styles = StyleSheet.create({
   fieldValue: { color: colors.ink, fontWeight: '600' },
   fieldInput: { flex: 1, color: colors.ink, fontWeight: '600', fontSize: 15 },
   commentInput: { minHeight: 60, borderWidth: 2, borderColor: colors.panelLine, borderRadius: radii.md, backgroundColor: '#fff', padding: 12, color: colors.ink, fontSize: 13, textAlignVertical: 'top' },
+  marketBox: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.panelLine, backgroundColor: colors.panel },
+  marketLine: { fontWeight: '700', fontSize: 15, color: colors.ink },
 });

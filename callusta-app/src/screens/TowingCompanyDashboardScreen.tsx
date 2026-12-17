@@ -2,12 +2,13 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { RootStackParamList } from '../navigation/types';
-import { Screen, Card, PrimaryButton } from '../components/ui';
+import { Screen, Card, PrimaryButton, LangButton } from '../components/ui';
 import { Gear, Bolt } from '../components/Icon';
 import { colors } from '../theme';
 import { towingCompanyRepository, setPreviewJobId, OpenPoolJob } from '../data/jobsRepository';
 import { describeIssue } from '../data/issues';
-import { supabase } from '../lib/supabase';
+import { getProfile } from '../lib/demoAuth';
+import { db } from '../data/demoDb';
 import { useI18n } from '../i18n';
 
 // §7's new role (docs/callusta-complete-job-workflow.md) — deliberately
@@ -25,12 +26,9 @@ export default function TowingCompanyDashboardScreen({ navigation }: Props) {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return;
-      const [{ data: profile }, { data: towProfile }] = await Promise.all([
-        supabase.from('profiles').select('full_name').eq('id', data.user.id).maybeSingle(),
-        supabase.from('towing_company_profiles').select('availability').eq('id', data.user.id).maybeSingle(),
-      ]);
+      const profile = getProfile();
+      if (!profile) return;
+      const towProfile = db.towing_company_profiles.find((t) => t.id === profile.id);
       setName(profile?.full_name || t('towingDashboard.defaultName'));
       setAvailable(towProfile?.availability ?? false);
     })();
@@ -74,9 +72,12 @@ export default function TowingCompanyDashboardScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.header, isRTL && styles.rowReverse]}>
           <Text style={styles.name}>{name}</Text>
-          <Pressable style={styles.gearBtn} onPress={() => navigation.navigate('Settings', { role: 'towing_company' })} hitSlop={10}>
-            <Gear size={18} color={colors.muted} />
-          </Pressable>
+          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+            <LangButton />
+            <Pressable style={styles.gearBtn} onPress={() => navigation.navigate('Settings', { role: 'towing_company' })} hitSlop={10}>
+              <Gear size={18} color={colors.muted} />
+            </Pressable>
+          </View>
         </View>
 
         <Card style={[styles.availCard, isRTL && styles.rowReverse]}>

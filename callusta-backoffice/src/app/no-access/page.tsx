@@ -1,12 +1,17 @@
-export default function NoAccessPage() {
+import { AuthShell, AuthTitle } from "@/components/ui";
+import { signOut } from "@/lib/auth/sign-out";
+import { getLang } from "../get-lang";
+import { AUTH_DICT } from "../auth-i18n";
+
+export default async function NoAccessPage() {
+  const lang = await getLang();
+  const t = AUTH_DICT[lang].noAccess;
   return (
-    <main style={{ maxWidth: 420, margin: "80px auto", padding: "0 20px", textAlign: "center" }}>
-      <h1 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>This account isn&apos;t set up for the back office</h1>
-      <p style={{ color: "#6b7280", fontSize: 14 }}>
-        Driver and mechanic accounts live in the Call Usta app, not here. Support and admin
-        accounts don&apos;t have a home here yet either — that portal is being rebuilt as its
-        own app. If you&apos;re a fleet manager and think this is wrong, contact an admin.
-      </p>
-    </main>
+    <AuthShell lang={lang} next="/no-access">
+      <AuthTitle title={t.title}>{t.sub}</AuthTitle>
+      <form action={signOut}>
+        <button type="submit" className="btn-ghost w-full py-3">{t.signOut}</button>
+      </form>
+    </AuthShell>
   );
 }

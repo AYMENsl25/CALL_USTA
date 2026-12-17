@@ -1,31 +1,18 @@
 import { requireRole } from "@/lib/auth/require-role";
-import { signOut } from "@/lib/auth/sign-out";
+import { getFleetInfo } from "@/lib/data/fleet";
+import { AppHeader } from "@/components/ui";
+import { getLang } from "../get-lang";
+import { FLEET_DICT } from "./fleet-i18n";
 
 export default async function FleetLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireRole("fleet_manager", "admin");
+  const fleet = profile.fleet_id ? await getFleetInfo(profile.fleet_id) : null;
+  const lang = await getLang();
 
   return (
-    <div>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "14px 24px",
-          borderBottom: "1px solid #e5e7eb",
-        }}
-      >
-        <strong style={{ color: "#d6531c" }}>Call Usta · Fleet</strong>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 13, color: "#6b7280" }}>
-          <span>{profile.full_name ?? profile.email}</span>
-          <form action={signOut}>
-            <button type="submit" style={{ background: "none", border: "none", color: "#6b7280", textDecoration: "underline", cursor: "pointer", font: "inherit" }}>
-              Sign out
-            </button>
-          </form>
-        </div>
-      </header>
-      <main style={{ padding: 24 }}>{children}</main>
+    <div lang={lang} className="min-h-screen">
+      <AppHeader title={fleet?.name ?? FLEET_DICT[lang].panelTitle} user={profile.full_name ?? profile.email} lang={lang} next="/fleet" />
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
     </div>
   );
 }

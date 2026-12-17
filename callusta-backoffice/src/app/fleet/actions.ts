@@ -1,19 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { approveJob, createInvite, declineJob, getEscalatedJobIds as escalatedIds, importVehicles, updateVehicle, type VehiclePatch, type VehicleResult } from "@/lib/data/fleet";
+import { MAX_FLEET_CSV_BYTES, parseFleetTruckCsv } from "@/lib/data/fleet-csv";
 import { getProfile } from "@/lib/auth/profile";
 
-// RLS (migration 0011, extending 0009) already scopes this to the fleet
-// manager's own fleet and to jobs actually awaiting one of the three real
-// gates (docs/callusta-complete-job-workflow.md §13):
+// The three real gates a fleet manager decides
+// (docs/callusta-complete-job-workflow.md §13):
 //   'range_proposed'/'range_pending_fleet_approval' — before the mechanic travels
 //   'quoted'/'fleet_approval_pending'               — the firm repair price
 //   'tow_pending_fleet_approval'                    — the firm tow price
-// This is just the UI action, not a second authorization layer. Each gate
-// has its own approved-by/decided-at audit column (0011) rather than one
-// shared pair, so the trail shows which specific gate a fleet manager
-// actually cleared.
+// Each gate has its own approved-by/decided-at audit column, so the trail
+// shows which specific gate a fleet manager actually cleared.
 
 type Gate = "range" | "quote" | "tow";
 
@@ -24,66 +22,93 @@ function gateFor(status: string): Gate | null {
   return null;
 }
 
+/** Caller must be a fleet manager with a fleet; RLS (real) / fleet_id filters (demo) scope the rest. */
+async function fleetManager() {
+  const profile = await getProfile();
+  return profile?.role === "fleet_manager" && profile.fleet_id ? profile : null;
+}
+
 export async function approveFleetJob(jobId: string, status: string) {
   const gate = gateFor(status);
-  if (!gate) return;
-  const supabase = await createClient();
-  const profile = await getProfile();
-  const nowIso = new Date().toISOString();
-
-  if (gate === "range") {
-    // Approving the range clears the mechanic to travel — it does NOT
-    // finish the job (§9's firm-price gate still comes later, once the
-    // mechanic has actually assessed on-site).
-    const { data: job } = await supabase
-      .from("jobs")
-      .select("request_type, released_to_towing_companies")
-      .eq("id", jobId)
-      .maybeSingle();
-    await supabase
-      .from("jobs")
-      .update({ status: "range_accepted", range_accepted_at: nowIso, range_approved_by: profile?.id ?? null, range_decided_at: nowIso })
-      .eq("id", jobId);
-    // ADR-12/§7.3's priority-2 fallback — this range was disclosed
-    // sight-unseen (no mechanic travel); accepting it dispatches the tow
-    // that actually delivers the truck, same RPC callusta-app's own
-    // acceptRange() calls for an independent driver (migration 0020).
-    if (job?.request_type === "tow_and_repair" && job.released_to_towing_companies) {
-      await supabase.rpc("create_tow_for_remote_estimate", { repair_job_id: jobId });
-    }
-  } else if (gate === "quote") {
-    await supabase
-      .from("jobs")
-      .update({ status: "accepted", quote_approved_by: profile?.id ?? null, quote_decided_at: nowIso })
-      .eq("id", jobId);
-  } else {
-    await supabase
-      .from("jobs")
-      .update({ status: "accepted", tow_approved_by: profile?.id ?? null, tow_decided_at: nowIso })
-      .eq("id", jobId);
-  }
+  const profile = await fleetManager();
+  if (!gate || !profile?.fleet_id) return;
+  await approveJob(jobId, status, gate, profile.id, profile.fleet_id);
   revalidatePath("/fleet");
 }
 
-// The fleet is 'pending' review the whole time this can be used — drivers
-// joining doesn't wait on approval, only requesting a job does (migration
-// 0023's prevent_unapproved_fleet_job_request).
 export async function generateFleetInvite() {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("create_fleet_invite");
-  if (error) throw error;
+  const profile = await fleetManager();
+  if (!profile?.fleet_id) return;
+  await createInvite(profile.fleet_id);
   revalidatePath("/fleet");
 }
 
+// §13.3 — the driver sees this reason verbatim; a blank reason still
+// records *that* a fleet manager declined.
 export async function declineFleetJob(jobId: string, reason: string) {
-  const supabase = await createClient();
-  // §13.3 — the driver has to see this reason, verbatim, on whichever
-  // screen they're waiting at (FleetApprovalScreen / MatchingScreen); a
-  // blank reason still records *that* a fleet manager declined, which is
-  // itself the minimum §13.3 requires.
-  await supabase
-    .from("jobs")
-    .update({ status: "cancelled", cancel_reason: reason.trim() || null, cancelled_by: "fleet_manager", fleet_decision_reason: reason.trim() || null })
-    .eq("id", jobId);
+  const profile = await fleetManager();
+  if (!profile?.fleet_id) return;
+  await declineJob(jobId, reason, profile.fleet_id);
   revalidatePath("/fleet");
+}
+
+/** Polled by EscalationAlert — ids of this fleet's pending jobs whose
+ * driver pressed "notify again" (§23). */
+export async function getEscalatedJobIds(): Promise<string[]> {
+  const profile = await fleetManager();
+  return profile?.fleet_id ? escalatedIds(profile.fleet_id) : [];
+}
+
+// ---- Vehicles. Everything is re-validated here with the CSV parser's rules; client input is never trusted.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FIELDS = ["plate", "truck_type", "make", "model", "year", "depot_name", "depot_address", "depot_latitude", "depot_longitude"] as const;
+const bad: VehicleResult = { code: "failed" };
+const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+/** Rows go back through parseFleetTruckCsv, so manual add, edit and upload share one rule set. */
+function validRows(input: unknown) {
+  if (!Array.isArray(input) || input.length < 1 || input.length > 500) return null;
+  const cells = input.map((r) => FIELDS.map((f) => (r && typeof r === "object" ? (r as Record<string, unknown>)[f] : "") ?? ""));
+  if (cells.some((row) => row.some((c) => typeof c === "object" || /[\r\n]/.test(String(c))))) return null;
+  const csv = [FIELDS.join(","), ...cells.map((row) => row.map(csvCell).join(","))].join("\n");
+  if (csv.length > MAX_FLEET_CSV_BYTES) return null;
+  const parsed = parseFleetTruckCsv(csv);
+  return parsed.error ? null : parsed.rows;
+}
+
+export async function addFleetVehicles(input: unknown): Promise<VehicleResult> {
+  const profile = await fleetManager();
+  const rows = validRows(input);
+  if (!profile?.fleet_id) return { code: "notAllowed" };
+  if (!rows) return bad;
+  const res = await importVehicles(rows);
+  if (res.code === "ok") revalidatePath("/fleet");
+  return res;
+}
+
+export async function updateFleetVehicle(id: string, op: unknown): Promise<VehicleResult> {
+  const profile = await fleetManager();
+  if (!profile?.fleet_id) return { code: "notAllowed" };
+  const o = (op && typeof op === "object" ? op : {}) as Record<string, unknown>;
+  if (!UUID.test(id)) return bad;
+  let patch: VehiclePatch | null = null;
+  if (o.kind === "assign") {
+    if (o.driverId !== null && !(typeof o.driverId === "string" && UUID.test(o.driverId))) return bad;
+    patch = { assigned_driver_id: o.driverId as string | null };
+  } else if (o.kind === "archive") {
+    patch = { archived_at: new Date().toISOString(), assigned_driver_id: null };
+  } else if (o.kind === "restore") {
+    patch = { archived_at: null };
+  } else if (o.kind === "edit") {
+    if (typeof o.depotId !== "string" || !UUID.test(o.depotId)) return bad;
+    // Validate the text fields with a placeholder depot.
+    const r = validRows([{ ...(o.fields as object), depot_name: "x", depot_address: "x", depot_latitude: 0, depot_longitude: 0 }])?.[0];
+    if (!r) return bad;
+    patch = { depot_id: o.depotId, plate: r.plate, truck_type: r.truck_type, make: r.make, model: r.model, year: r.year };
+  }
+  if (!patch) return bad;
+  const res = await updateVehicle(profile.fleet_id, id, patch);
+  if (res.code === "ok") revalidatePath("/fleet");
+  return res;
 }

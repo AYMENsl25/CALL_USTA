@@ -1,31 +1,35 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/demo/db";
+import { setSessionUserId } from "@/lib/demo/session";
+import { getProfile } from "@/lib/auth/profile";
 import { roleHome } from "@/lib/auth/role-home";
-import type { Role } from "@/lib/auth/profile";
+import { assertDemoAllowed, isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+import { getLang } from "../get-lang";
+import { AUTH_DICT } from "../auth-i18n";
 
 export async function signIn(_prevState: { error: string | null }, formData: FormData) {
-  const email = String(formData.get("email") ?? "");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error || !data.user) {
-    return { error: error?.message ?? "Could not sign in." };
+  if (isSupabaseConfigured()) {
+    const { error } = await (await createClient()).auth.signInWithPassword({ email, password });
+    if (error) return { error: AUTH_DICT[await getLang()].login.error };
+    const profile = await getProfile();
+    if (profile?.account_status === "suspended") {
+      return { error: AUTH_DICT[await getLang()].login.suspended };
+    }
+    redirect(!profile || !profile.role_chosen ? "/onboarding/role" : roleHome(profile.role));
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, fleet_id")
-    .eq("id", data.user.id)
-    .single();
-
-  if (!profile) {
-    await supabase.auth.signOut();
-    return { error: "No back-office profile for this account." };
+  assertDemoAllowed();
+  const profile = db.profiles.find((p) => p.email.toLowerCase() === email);
+  if (!profile || profile.password !== password) {
+    return { error: AUTH_DICT[await getLang()].login.error };
   }
 
-  redirect(roleHome(profile.role as Role, profile.fleet_id));
+  await setSessionUserId(profile.id);
+  redirect(roleHome(profile.role));
 }
