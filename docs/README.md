@@ -16,7 +16,7 @@
 | [turkey/](turkey) | Türkiye market decisions and reviews |
 | [agents/](agents) | Working protocol and handoffs |
 | [design/](design) | Wireframes and design explorations |
-| [images/](images) | Logo, web screenshots and app screenshots |
+| [images/](images) | Logo and brand mark |
 | [archive/](archive) | Old code kept for reference |
 
 Older documents describe the project as it was when they were written. For the current state, start with the production plan and the runbook.

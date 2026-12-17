@@ -4,7 +4,29 @@
 
 One Next.js app with a dashboard for each role: fleet managers, drivers, mechanics, tow companies, support and admins. Drivers and providers do their on-the-road work in the [mobile app](../callusta-app).
 
-**Demo mode:** when Supabase is unset, data lives in memory in
+## Screenshots
+
+![Landing page](docs/screenshots/01-landing.png)
+
+| Sign in | Fleet application |
+|---|---|
+| ![Sign in](docs/screenshots/02-login.png) | ![Fleet application form](docs/screenshots/03-fleet-application.png) |
+| **Application received** | **Fleet waiting for approval** |
+| ![Application received](docs/screenshots/04-application-received.png) | ![Fleet waiting for approval](docs/screenshots/05-fleet-pending.png) |
+| **Admin: application review** | **Admin: users** |
+| ![Application review](docs/screenshots/06-admin-application-review.png) | ![User management](docs/screenshots/07-admin-users.png) |
+| **Fleet dashboard** | **Fleet overview (demo data)** |
+| ![Fleet dashboard](docs/screenshots/08-fleet-dashboard.png) | ![Fleet overview](docs/screenshots/11-demo-fleet-overview.png) |
+| **Live map** | **Job approvals** |
+| ![Live map](docs/screenshots/12-demo-live-map.png) | ![Job approvals](docs/screenshots/13-demo-job-approvals.png) |
+| **Fleet vehicles** | **Fleet dashboard on a phone** |
+| ![Fleet vehicles](docs/screenshots/09-fleet-vehicles.png) | <img src="docs/screenshots/10-fleet-mobile.png" alt="Fleet dashboard on a phone" width="260"> |
+
+All names, companies and plates in these images are made up.
+
+## Demo mode
+
+When Supabase is unset, data lives in memory in
 `src/lib/demo/db.ts` (seeded fictional fleets, drivers and pending approvals)
 and resets when the server restarts. Password for every demo account:
 `demo1234`.

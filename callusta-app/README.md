@@ -4,6 +4,16 @@
 
 The Expo / React Native app for drivers, mechanics and tow companies. Fleet managers and staff use the [web app](../callusta-backoffice).
 
+## Screenshots
+
+| Welcome | Firm price | Fleet approval |
+|---|---|---|
+| ![Welcome](docs/screenshots/01-welcome.png) | ![Firm price](docs/screenshots/02-firm-price.png) | ![Fleet approval](docs/screenshots/03-fleet-approval.png) |
+| **Receipt and rating** | **Repair history** | **Mechanic dashboard** |
+| ![Receipt and rating](docs/screenshots/04-receipt.png) | ![Repair history](docs/screenshots/05-repair-history.png) | ![Mechanic dashboard](docs/screenshots/06-mechanic-dashboard.png) |
+
+Taken in demo mode, in a browser at phone size. All names, companies and prices are made up.
+
 ## Run it
 
 ```bash
