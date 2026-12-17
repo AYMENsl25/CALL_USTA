@@ -245,7 +245,7 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
           <FleetLive trucks={trucks} text={mapText} />
         )}
         <p className="mt-2 text-xs text-muted">
-          {t.map.privacy(STALE_MIN, requestTime.toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" }))}
+          {t.map.privacy(STALE_MIN, requestTime.toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" }), !isSupabaseConfigured())}
         </p>
       </section>
 

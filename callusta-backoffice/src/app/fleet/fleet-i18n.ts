@@ -73,8 +73,8 @@ const tr = {
     eyebrow: "Canlı harita",
     title: "Tırlarınız yolda",
     empty: "Tırlar, şoförler konumlarını paylaşmaya başladığında haritada görünür. Araç listesi yukarıdadır.",
-    privacy: (stale: number, time: string) =>
-      `Gizlilik: Konumlar yalnızca bu filoya ait araçlar için, sürücünün son bildirdiği noktadır; başka filolar bu verileri göremez. ${stale} dakikadan eski konumlar uyarıyla gösterilir. Harita ${time} itibarıyla durumu gösterir; güncellemek için sayfayı yenileyin. Bu ekrandaki veriler demo verisidir; yoldaki tırların hareketi canlandırmadır.`,
+    privacy: (stale: number, time: string, demo: boolean) =>
+      `Gizlilik: Konumlar yalnızca bu filoya ait araçlar için, sürücünün son bildirdiği noktadır; başka filolar bu verileri göremez. ${stale} dakikadan eski konumlar uyarıyla gösterilir. Harita ${time} itibarıyla durumu gösterir; güncellemek için sayfayı yenileyin.${demo ? " Bu ekrandaki veriler demo verisidir; yoldaki tırların hareketi canlandırmadır." : ""}`,
     lastSeen: "son konum",
     lastSeenCap: "Son konum",
     activeJob: "Aktif iş",
@@ -265,8 +265,8 @@ const en: FleetDict = {
     eyebrow: "Live map",
     title: "Your trucks on the road",
     empty: "Trucks appear on the map once drivers share their location. The vehicle list is above.",
-    privacy: (stale, time) =>
-      `Privacy: locations are shown only for this fleet's vehicles, at the driver's last reported point; other fleets can't see this data. Locations older than ${stale} minutes are flagged. The map shows the state as of ${time}; refresh the page to update. Data on this screen is demo data; truck movement on the road is animated.`,
+    privacy: (stale, time, demo) =>
+      `Privacy: locations are shown only for this fleet's vehicles, at the driver's last reported point; other fleets can't see this data. Locations older than ${stale} minutes are flagged. The map shows the state as of ${time}; refresh the page to update.${demo ? " Data on this screen is demo data; truck movement on the road is animated." : ""}`,
     lastSeen: "last seen",
     lastSeenCap: "Last seen",
     activeJob: "Active job",
