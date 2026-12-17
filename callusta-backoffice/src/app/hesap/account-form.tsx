@@ -49,10 +49,13 @@ function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boole
   const current = accountTypes.find((item) => item.id === type)!;
   const [state, action, pending] = useActionState<LeadState, FormData>(submitAccount, { errors: {}, success: false });
   useEffect(() => onBusy(pending), [pending, onBusy]);
-  const [values, setValues] = useState({ name: "", phone: "", company: "", extra: "" });
+  const [values, setValues] = useState({ name: "", phone: "", company: "", extra: "", email: "" });
   const [consent, setConsent] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
+  const [csvName, setCsvName] = useState("");
+  const [draggingCsv, setDraggingCsv] = useState(false);
   useEffect(() => {
     if (state.success) successRef.current?.focus();
     else if (Object.keys(state.errors).length) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -87,10 +90,10 @@ function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boole
             {vehicleTypes.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
         ) : (
-        <input id={name} name={name} type={name === "phone" ? "tel" : name === "extra" && type === "esnaf" ? "number" : "text"}
+        <input id={name} name={name} type={name === "phone" ? "tel" : name === "email" ? "email" : name === "extra" && type === "esnaf" ? "number" : "text"}
           min={name === "extra" && type === "esnaf" ? 1 : undefined} max={name === "extra" && type === "esnaf" ? 10 : undefined}
-          autoComplete={name === "name" ? "name" : name === "phone" ? "tel" : name === "company" ? "organization" : "off"}
-          required={name !== "extra"} maxLength={120} placeholder={placeholder}
+          autoComplete={name === "name" ? "name" : name === "phone" ? "tel" : name === "company" ? "organization" : name === "email" ? "email" : "off"}
+          required={name !== "extra" || type === "filo"} maxLength={name === "email" ? 254 : 120} placeholder={placeholder}
           value={values[name]} onChange={(event) => setValues({ ...values, [name]: event.target.value })}
           aria-invalid={!!state.errors[name]} aria-describedby={state.errors[name] ? name + "-error" : undefined}
           className="field" />
@@ -109,6 +112,51 @@ function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boole
       {field("phone", "Cep telefonu", "05XX XXX XX XX")}
       {current.company && field("company", current.companyLabel)}
       {field("extra", current.extraLabel, current.extraHint)}
+      {type === "filo" && field("email", "E-posta", "ad@firma.com")}
+      {type === "filo" && (
+        <div className="col-span-full">
+          <div
+            onDragEnter={(event) => { event.preventDefault(); setDraggingCsv(true); }}
+            onDragOver={(event) => { event.preventDefault(); setDraggingCsv(true); }}
+            onDragLeave={(event) => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDraggingCsv(false); }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDraggingCsv(false);
+              const file = event.dataTransfer.files.item(0);
+              if (!file || !csvInputRef.current) return;
+              const transfer = new DataTransfer();
+              transfer.items.add(file);
+              csvInputRef.current.files = transfer.files;
+              setCsvName(file.name);
+            }}
+            className={`rounded-2xl border-2 border-dashed p-5 transition ${draggingCsv ? "border-accent bg-accent/5" : "border-panel-line bg-panel/30"}`}
+          >
+            <input
+              ref={csvInputRef}
+              className="sr-only"
+              type="file"
+              name="fleet_csv"
+              accept=".csv,text/csv"
+              aria-label="Kamyon envanteri CSV dosyası"
+              aria-invalid={!!state.errors.fleetCsv}
+              aria-describedby={state.errors.fleetCsv ? "fleet-csv-error" : "fleet-csv-help"}
+              onChange={(event) => setCsvName(event.target.files?.[0]?.name ?? "")}
+            />
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold">Kamyon envanterinizi CSV olarak yükleyin</p>
+                <p id="fleet-csv-help" className="mt-1 text-sm text-muted">Her satıra bir kamyon, bağlı olduğu depo ve depo koordinatlarını girin. En fazla 500 satır, 512 KB.</p>
+                <p className="mt-1 text-xs text-muted">Sürücü kişisel bilgilerini veya canlı GPS konumunu eklemeyin. Canlı konum, sürücünün mobil uygulamasından gelir.</p>
+              </div>
+              <button type="button" className="min-h-11 rounded-xl border border-line bg-white px-4 font-semibold" onClick={() => csvInputRef.current?.click()}>
+                {csvName || "CSV dosyasını seçin"}
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-muted">Dosyanızı buraya sürükleyip bırakın veya <a className="font-semibold text-accent-dark underline" href="/fleet-trucks-template.csv" download>CSV şablonunu indirin</a>.</p>
+          </div>
+          {state.errors.fleetCsv && <p id="fleet-csv-error" className="mt-2 text-sm text-red-700">{state.errors.fleetCsv}</p>}
+        </div>
+      )}
       <div className="col-span-full">
         <div className="flex items-start gap-2.5 text-sm leading-[1.45] text-muted">
           <label htmlFor="kvkk" className="flex min-h-11 min-w-11 cursor-pointer items-start justify-center pt-0.5">

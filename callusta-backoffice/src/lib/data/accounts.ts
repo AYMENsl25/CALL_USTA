@@ -2,6 +2,7 @@ import { addLead } from "@/lib/demo/db";
 import { getProfile } from "@/lib/auth/profile";
 import { isPublicDemoBuild, isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import type { FleetTruckCsvRow } from "./fleet-csv";
 
 export type AccountRequest = {
   type: "bireysel" | "esnaf" | "filo" | "usta";
@@ -9,6 +10,15 @@ export type AccountRequest = {
   phone: string;
   company: string;
   extra: string;
+};
+
+export type FleetApplication = {
+  name: string;
+  phone: string;
+  company: string;
+  email: string;
+  truckCount: number;
+  trucks: FleetTruckCsvRow[];
 };
 
 /**
@@ -47,4 +57,19 @@ export async function createFleetForSignedInUser(req: AccountRequest): Promise<"
   });
   if (error) console.error("create_fleet_self_serve rpc failed", error.code);
   return error ? "error" : "ok";
+}
+
+/** Saves the fleet application and normalized truck rows in one database transaction. */
+export async function submitFleetApplication(req: FleetApplication): Promise<boolean> {
+  if (isPublicDemoBuild() || !isSupabaseConfigured()) return false;
+  const { error } = await (await createClient()).rpc("submit_fleet_account_request", {
+    p_name: req.name,
+    p_phone: req.phone,
+    p_company: req.company,
+    p_email: req.email,
+    p_truck_count: req.truckCount,
+    p_inventory: req.trucks,
+  });
+  if (error) console.error("submit_fleet_account_request rpc failed", error.code);
+  return !error;
 }

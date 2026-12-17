@@ -6,9 +6,9 @@ export const accountTypes = [
     ] as const;
 
 export type AccountType = (typeof accountTypes)[number]['id'];
-export type FieldName = 'name' | 'phone' | 'company' | 'extra';
+export type FieldName = 'name' | 'phone' | 'company' | 'extra' | 'email';
 export type LeadState = {
-  errors: Partial<Record<FieldName | 'kvkk' | 'type', string>>;
+  errors: Partial<Record<FieldName | 'fleetCsv' | 'kvkk' | 'type', string>>;
   success: boolean;
   message?: string;
 };

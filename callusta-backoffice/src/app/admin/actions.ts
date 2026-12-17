@@ -39,3 +39,32 @@ export async function reviewFleet(formData: FormData) {
   revalidatePath("/fleet");
   redirect(`/admin/applications?result=${decision}`);
 }
+
+export async function reviewFleetApplication(formData: FormData) {
+  const profile = await getProfile();
+  if (!profile || !["admin", "support_agent"].includes(profile.role)) redirect("/login");
+  if (!isSupabaseConfigured()) redirect("/admin/applications?result=unavailable");
+
+  const id = formData.get("request_id");
+  const decision = formData.get("decision");
+  const reason = formData.get("review_note");
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) redirect("/admin/applications?result=invalid");
+  if (decision !== "approved" && decision !== "blocked") redirect("/admin/applications?result=invalid");
+  if (typeof reason !== "string" || reason.length > 500 || (decision === "blocked" && !reason.trim())) {
+    redirect("/admin/applications?result=note-required");
+  }
+
+  const { error } = await (await createClient()).rpc("admin_review_fleet_request", {
+    p_request_id: id,
+    p_decision: decision,
+    p_reason: reason.trim(),
+  });
+  if (error) {
+    console.error("fleet application review failed", error.code);
+    redirect("/admin/applications?result=failed");
+  }
+
+  revalidatePath("/admin/applications");
+  revalidatePath("/fleet");
+  redirect(`/admin/applications?result=${decision}`);
+}

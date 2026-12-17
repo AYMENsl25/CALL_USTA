@@ -56,6 +56,10 @@ npm install
 npm run dev      # then open /login
 ```
 
+### Admin user controls and fleet applications
+
+Apply the latest migration in `supabase/migrations` before deploying the new fleet CSV intake or `/admin/users` page. Sign in with `npx cf auth login`; the Worker also needs the Supabase **service-role** key as a Cloudflare secret for account removal and Auth session bans. Set it with `npx cf workers secrets update SUPABASE_SERVICE_ROLE_KEY --worker call-usta-backoffice`. Keep this key server-only and never use the publishable/anon key for Auth Admin operations.
+
 ## How the pieces fit
 
 - `src/proxy.ts` — Next.js 16 renamed `middleware.ts` → `proxy.ts`. Redirects anyone without the demo session cookie to `/login` (coarse gate — logged in or not).

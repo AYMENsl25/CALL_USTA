@@ -29,6 +29,7 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: bindings.text(publicEnv.NEXT_PUBLIC_SITE_URL ?? ""),
       NEXT_PUBLIC_SUPABASE_URL: bindings.text(publicEnv.NEXT_PUBLIC_SUPABASE_URL ?? ""),
       NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.text(publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""),
+      SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       NEXT_PUBLIC_DEMO: bindings.text("0"),
       AGENTS_ENABLED: bindings.text("false"),
     },
