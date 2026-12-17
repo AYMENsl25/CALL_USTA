@@ -11,8 +11,6 @@
   · <a href="docs/README.md">Documentation</a>
 </p>
 
-![Usta Çağır landing page](docs/images/web/01-landing.png)
-
 ## The goal
 
 When a truck breaks down, the driver has to find someone who can fix it, often without knowing the price. The company paying for the repair usually finds out afterwards.
@@ -51,20 +49,17 @@ Both use the same Supabase database, where row-level security decides what each 
 | Support | Review fleet applications |
 | Admin | Review applications, manage users and roles |
 
-| Fleet dashboard | Application review |
-|---|---|
-| ![Fleet dashboard](docs/images/web/08-fleet-dashboard.png) | ![Application review](docs/images/web/06-admin-application-review.png) |
-| **Job approvals (demo data)** | **Live map (demo data)** |
-| ![Job approvals](docs/images/web/13-demo-job-approvals.png) | ![Live map](docs/images/web/12-demo-live-map.png) |
+The live map currently works with demo data only; real truck locations are not connected yet.
 
-All names, companies and plates in these images are made up. The live map currently works with demo data only; real truck locations are not connected yet.
+[See the web screenshots](callusta-backoffice/README.md#screenshots)
 
 ## Mobile app
 
 The Expo / React Native app is where drivers ask for help and providers take jobs: request a repair or tow, compare the price, follow the mechanic, chat and get a receipt.
 
-<!-- TODO: add the download link and screenshots. Put images in docs/images/app/ -->
-_Download link and screenshots: coming soon._
+_Download link: coming soon._
+
+[See the app screenshots](callusta-app/README.md#screenshots)
 
 ## Project structure
 
