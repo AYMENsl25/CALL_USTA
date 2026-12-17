@@ -1,10 +1,22 @@
-# Call Usta Back Office
+# Usta Çağır web app
 
-Fleet + Support, one Next.js app (ADR-9 in the [Chassis doc](https://claude.ai/code/artifact/4c1de010-9aa9-41b1-ad67-fe1ba0f2456f)). Not for drivers or mechanics — that's the Expo app in `../callusta-app/`.
+**Live:** https://call-usta-backoffice.callusta.workers.dev
 
-**Demo mode:** no database. Supabase was removed; data lives in memory in
-`src/lib/demo/db.ts` (seeded fleet, drivers and pending approvals) and resets
-when the server restarts. Password for every demo account: `demo1234`.
+One Next.js app with a dashboard for each role: fleet managers, drivers, mechanics, tow companies, support and admins. Drivers and providers do their on-the-road work in the [mobile app](../callusta-app).
+
+**Demo mode:** when Supabase is unset, data lives in memory in
+`src/lib/demo/db.ts` (seeded fictional fleets, drivers and pending approvals)
+and resets when the server restarts. Password for every demo account:
+`demo1234`.
+
+For a public showcase deployment, set `NEXT_PUBLIC_DEMO=1` and a server-only
+`DEMO_SESSION_SECRET` (at least 32 random bytes), and do not configure Supabase
+credentials. Public demo sessions are signed and expire after eight hours.
+When the demo flag is set, Supabase configuration is ignored so the demo cannot
+read or mutate live database rows.
+The demo dashboard is read-only, fleet data is tenant-filtered, and signup and
+account-request collection are disabled. The demo credentials and all seeded
+data are public fiction; never enter real personal or fleet information.
 
 | Login | Fleet | Use it for |
 |---|---|---|
@@ -46,14 +58,38 @@ npm install
 npm run dev      # then open /login
 ```
 
+### Admin user controls and fleet applications
+
+Apply the latest migration in `supabase/migrations` before deploying the new fleet CSV intake or `/admin/users` page. Sign in with `npx cf auth login`; the Worker also needs the Supabase **service-role** key as a Cloudflare secret for account removal and Auth session bans. Set it with `npx cf workers secrets update SUPABASE_SERVICE_ROLE_KEY --worker call-usta-backoffice`. Keep this key server-only and never use the publishable/anon key for Auth Admin operations.
+
 ## How the pieces fit
 
-- `src/proxy.ts` — Next.js 16 renamed `middleware.ts` → `proxy.ts`. Redirects anyone without the demo session cookie to `/login` (coarse gate — logged in or not).
-- `src/lib/auth/require-role.ts` — the fine-grained gate, called from each section's `layout.tsx` (`/fleet` requires `fleet_manager`/`admin`, `/support` requires `support_agent`/`admin`). A logged-in user with the wrong role gets redirected to *their* home, not a 403 page.
+- `src/proxy.ts` — Next.js 16 renamed `middleware.ts` → `proxy.ts`. Redirects anyone who is not signed in to `/login` (coarse gate — logged in or not).
+- `src/lib/auth/require-role.ts` — the fine-grained gate, called from each section's `layout.tsx` (`/fleet`, `/driver`, `/mechanic`, `/towing`, and `/admin/applications` each require the matching role; admins can access every dashboard). A logged-in user with the wrong role gets redirected to *their* home, not a 403 page.
 - `supabase/migrations/0001_init_backoffice.sql` — `profiles` (role, linked 1:1 to `auth.users`, auto-created by a trigger on signup) + the new Fleet/Support entities from the Chassis doc §05 (`fleets`, `fleet_drivers`, `fleet_invoices`, `support_tickets`, `verification_reviews`), all with Row-Level Security policies — the database itself enforces who can see what, not just app code.
 
-## What's deliberately not here yet
+## Test
 
-- The full mobile-app schema (`jobs`, `quotes`, `payments`, `reviews`, `chat_messages` — SAD §7) — that's Step 0 of the Chassis doc's work order, wiring `callusta-app`'s fixture-backed `JobsRepository` to real Supabase calls. Written as its own migration when that starts, not bundled in here.
-- Any actual Fleet or Support *features* (dashboards, ticket queues, invoice views) — Chassis doc §06 has the planned page inventory; build order (which one first) is still an open call.
-- Visual polish — this skeleton uses plain inline styles, not the Call Usta brand system, on purpose. Styling is separate work from making auth/RBAC real.
+```bash
+npm run lint && npm run typecheck && npm test
+npx supabase start && npx supabase test db   # needs Docker
+```
+
+## Database changes
+
+Add a new file to `supabase/migrations`; never edit one that is already applied. Production changes go through the `Migrate` workflow:
+
+1. Push a `db-dryrun-<name>` tag and check the list of pending files.
+2. Push a `db-apply-<name>` tag to apply them.
+
+Do not apply migrations from the Supabase dashboard or MCP. They get different version numbers there, and the workflow then refuses to run.
+
+In SQL role checks use `is distinct from`, not `<>`: `current_role()` is NULL for suspended accounts.
+
+## Deploy
+
+```bash
+npm run deploy:vinext
+```
+
+This builds the app and deploys it to Cloudflare Workers. Apply any new migration first.
