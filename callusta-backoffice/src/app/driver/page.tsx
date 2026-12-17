@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { requireRole } from "@/lib/auth/require-role";
 import { getLang } from "@/app/get-lang";
 
@@ -42,22 +43,33 @@ export default async function DriverPage() {
   const profile = await requireRole("driver");
   const lang = await getLang();
   const tr = lang === "tr";
-  const supabase = await createClient();
-  const [jobsResult, vehiclesResult] = await Promise.all([
-    supabase.from("jobs").select("id, status, category, description, created_at").eq("driver_id", profile.id).order("created_at", { ascending: false }).limit(50),
-    supabase.from("vehicles").select("id, make, model, year, plate").eq("driver_id", profile.id).order("created_at", { ascending: false }),
-  ]);
-  const jobs = (jobsResult.data ?? []) as Job[];
-  const vehicles = (vehiclesResult.data ?? []) as Vehicle[];
-  const jobIds = jobs.map((job) => job.id);
-  const [quotesResult, paymentsResult] = jobIds.length
-    ? await Promise.all([
+  let jobs: Job[] = [];
+  let vehicles: Vehicle[] = [];
+  let quotes: Quote[] = [];
+  let payments: Payment[] = [];
+  let dataUnavailable = false;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const [jobsResult, vehiclesResult] = await Promise.all([
+      supabase.from("jobs").select("id, status, category, description, created_at").eq("driver_id", profile.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("vehicles").select("id, make, model, year, plate").eq("driver_id", profile.id).order("created_at", { ascending: false }),
+    ]);
+    dataUnavailable = Boolean(jobsResult.error || vehiclesResult.error);
+    jobs = (jobsResult.data ?? []) as Job[];
+    vehicles = (vehiclesResult.data ?? []) as Vehicle[];
+    const jobIds = jobs.map((job) => job.id);
+    if (jobIds.length) {
+      const [quotesResult, paymentsResult] = await Promise.all([
         supabase.from("quotes").select("id, job_id, total, status, created_at").in("job_id", jobIds).order("created_at", { ascending: false }),
         supabase.from("payments").select("id, job_id, amount, status, method, created_at").in("job_id", jobIds).order("created_at", { ascending: false }),
-      ])
-    : [{ data: [] }, { data: [] }];
-  const quotes = (quotesResult.data ?? []) as Quote[];
-  const payments = (paymentsResult.data ?? []) as Payment[];
+      ]);
+      dataUnavailable ||= Boolean(quotesResult.error || paymentsResult.error);
+      quotes = (quotesResult.data ?? []) as Quote[];
+      payments = (paymentsResult.data ?? []) as Payment[];
+    }
+  }
+
   const activeJob = jobs.find((job) => ACTIVE.has(job.status));
   const pendingQuotes = quotes.filter((quote) => quote.status === "pending");
   const history = jobs.filter((job) => job.status === "completed" || job.status === "cancelled");
@@ -69,6 +81,8 @@ export default async function DriverPage() {
         <div><p className="text-sm font-semibold uppercase tracking-wide text-muted">{tr ? "Sürücü paneli" : "Driver dashboard"}</p><h1 className="mt-1 text-3xl font-bold">{tr ? "Yolculuğunuzun özeti" : "Your road, at a glance"}</h1></div>
         <a className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 font-semibold text-white transition hover:bg-accent-dark" href="callusta://" aria-label={tr ? "Acil yardım için Call Usta mobil uygulamasını aç" : "Open Call Usta mobile app for urgent roadside help"}>{tr ? "Acil yardım · Uygulamayı aç" : "Urgent help · Open the app"}</a>
       </header>
+
+      {dataUnavailable && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{tr ? "Panel bilgileri yüklenemedi. Lütfen daha sonra tekrar deneyin." : "Dashboard data could not be loaded. Please try again later."}</p>}
 
       <aside className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <strong>{tr ? "Yolda mısınız?" : "On the roadside?"}</strong>{" "}{tr ? "Acil yardım talebi, kamera ve canlı konum paylaşımı için Call Usta mobil uygulamasını kullanın." : "Use the Call Usta mobile app to request urgent help, take photos, and share your live location."}

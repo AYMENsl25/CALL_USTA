@@ -5,19 +5,19 @@ On-demand roadside repair and towing for truck drivers, mechanics, towing compan
 ## Structure
 
 - **`callusta-app/`** — driver/mechanic/towing-company mobile app (Expo/React Native)
-- **`callusta-backoffice/`** — fleet manager + support/ops dashboard (Next.js)
+- **`callusta-backoffice/`** — role-based web dashboards for fleet managers, drivers, mechanics, towing companies, support, and admins (Next.js)
 - **`docs/`** — architecture, workflow, and pricing/policy documentation
 - **`SAD.md`** — Software Architecture Document (ADR log, decisions, current build status)
 - **`wireframes/`** — early design references
 
 Each app has its own `README.md` with setup instructions.
 
-## Demo mode (current)
+## Demo mode
 
-Both apps currently run **without a database** — Supabase has been removed and
-replaced by in-memory demo data, so there are no keys or `.env` files to set up.
-Data resets whenever the app (or the Next.js server) restarts, and the two apps
-don't share data with each other.
+In local and public showcase mode, both apps can run **without a database**.
+The web back office uses Supabase when configured; its production deployment
+keeps demo mode disabled. Demo data resets whenever an app or server restarts,
+and the two apps don't share state in demo mode.
 
 - **Mobile app** (`callusta-app/src/data/demoDb.ts`): any email/password logs
   in. A simulated mechanic/tow company/fleet manager responds on its own every

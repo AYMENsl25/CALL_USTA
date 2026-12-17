@@ -1,6 +1,6 @@
 # Call Usta Back Office
 
-Fleet + Support, one Next.js app (ADR-9 in the [Chassis doc](https://claude.ai/code/artifact/4c1de010-9aa9-41b1-ad67-fe1ba0f2456f)). Not for drivers or mechanics — that's the Expo app in `../callusta-app/`.
+One role-based Next.js app for fleet managers, drivers, mechanics, towing companies, support, and admins (ADR-9 in the [Chassis doc](https://claude.ai/code/artifact/4c1de010-9aa9-41b1-ad67-fe1ba0f2456f)). The driver, mechanic, and towing dashboards provide web overviews; use the Expo app in `../callusta-app/` for on-the-road actions.
 
 **Demo mode:** when Supabase is unset, data lives in memory in
 `src/lib/demo/db.ts` (seeded fictional fleets, drivers and pending approvals)
@@ -59,7 +59,7 @@ npm run dev      # then open /login
 ## How the pieces fit
 
 - `src/proxy.ts` — Next.js 16 renamed `middleware.ts` → `proxy.ts`. Redirects anyone without the demo session cookie to `/login` (coarse gate — logged in or not).
-- `src/lib/auth/require-role.ts` — the fine-grained gate, called from each section's `layout.tsx` (`/fleet` requires `fleet_manager`/`admin`, `/support` requires `support_agent`/`admin`). A logged-in user with the wrong role gets redirected to *their* home, not a 403 page.
+- `src/lib/auth/require-role.ts` — the fine-grained gate, called from each section's `layout.tsx` (`/fleet`, `/driver`, `/mechanic`, `/towing`, and `/admin/applications` each require the matching role; admins can access every dashboard). A logged-in user with the wrong role gets redirected to *their* home, not a 403 page.
 - `supabase/migrations/0001_init_backoffice.sql` — `profiles` (role, linked 1:1 to `auth.users`, auto-created by a trigger on signup) + the new Fleet/Support entities from the Chassis doc §05 (`fleets`, `fleet_drivers`, `fleet_invoices`, `support_tickets`, `verification_reviews`), all with Row-Level Security policies — the database itself enforces who can see what, not just app code.
 
 ## What's deliberately not here yet

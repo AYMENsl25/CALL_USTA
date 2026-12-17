@@ -8,7 +8,7 @@ import type { Lang } from "./landing-i18n";
 const tr = {
   language: "Dil",
   shell: {
-    tagline: "Filo paneli",
+    tagline: "Web panelleri",
     home: "← Ana sayfa",
     kvkk: "KVKK Aydınlatma Metni",
     cardPending: "Onayınızı bekleyen",
@@ -29,7 +29,7 @@ const tr = {
   google: "Google ile devam et",
   login: {
     title: "Tekrar hoş geldiniz",
-    sub: "Filo paneline giriş yapın. Şoför ve ustalar Usta Çağır uygulamasını kullanır.",
+    sub: "Filo, sürücü, usta ve çekici firması hesapları web panellerine buradan giriş yapabilir. Saha işlemleri için Usta Çağır mobil uygulamasını kullanın.",
     demoMode: "Demo modu",
     demo: " · büyük filo: marmara@demo.callusta · küçük filo: manager@demo.callusta · şifre demo1234",
     forgot: "Şifremi unuttum",
@@ -85,8 +85,8 @@ const tr = {
     error: "Bağlantı gönderilemedi. Biraz sonra tekrar deneyin.",
   },
   noAccess: {
-    title: "Bu hesap filo paneli için değil",
-    sub: "Şoför ve usta hesapları Usta Çağır uygulamasında kullanılır. Destek ve yönetici hesapları başvuru inceleme paneline erişir. Filo yöneticisiyseniz ve bu hesabın yanlış olduğunu düşünüyorsanız, filo başvurunuzda kullandığınız hesapla giriş yapın veya yöneticinizle iletişime geçin.",
+    title: "Bu hesap bu panele erişemiyor",
+    sub: "Sürücü, usta ve çekici firması hesaplarının ayrı web panelleri vardır. Destek ve yönetici hesapları başvuru inceleme paneline erişir. Filo yöneticisiyseniz ve bu hesabın yanlış olduğunu düşünüyorsanız, filo başvurunuzda kullandığınız hesapla giriş yapın veya yöneticinizle iletişime geçin.",
     signOut: "Çıkış yap",
   },
   hesap: {
@@ -110,7 +110,7 @@ export type AuthDict = typeof tr;
 const en: AuthDict = {
   language: "Language",
   shell: {
-    tagline: "Fleet panel",
+    tagline: "Web dashboards",
     home: "← Home",
     kvkk: "Privacy Notice (KVKK)",
     cardPending: "Awaiting your approval",
@@ -131,7 +131,7 @@ const en: AuthDict = {
   google: "Continue with Google",
   login: {
     title: "Welcome back",
-    sub: "Sign in to the fleet panel. Drivers and mechanics use the Usta Çağır app.",
+    sub: "Fleet, driver, mechanic, and towing-company accounts can sign in to their web dashboards here. Use the Usta Çağır app for on-the-road actions.",
     demoMode: "Demo mode",
     demo: " · large fleet: marmara@demo.callusta · small fleet: manager@demo.callusta · password demo1234",
     forgot: "Forgot password",
@@ -187,8 +187,8 @@ const en: AuthDict = {
     error: "Couldn't send the link. Try again shortly.",
   },
   noAccess: {
-    title: "This account isn't for the fleet panel",
-    sub: "Driver and mechanic accounts use the Usta Çağır app. Support and admin accounts can access the application review panel. If you're a fleet manager, sign in with the account you used for your fleet application or contact your administrator.",
+    title: "This account can't access this panel",
+    sub: "Driver, mechanic, and towing-company accounts have their own web dashboards. Support and admin accounts can access the application review panel. If you're a fleet manager, sign in with the account you used for your fleet application or contact your administrator.",
     signOut: "Sign out",
   },
   hesap: {
