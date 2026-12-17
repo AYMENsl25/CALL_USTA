@@ -3,9 +3,10 @@ import { demoAge, type JobRow } from "@/lib/demo/db";
 import { getFleetData } from "@/lib/data/fleet";
 import ShowOnMap from "./ShowOnMap";
 import { getProfile } from "@/lib/auth/profile";
-import { isPublicDemoBuild } from "@/lib/supabase/config";
+import { isPublicDemoBuild, isSupabaseConfigured } from "@/lib/supabase/config";
 import { approveFleetJob, declineFleetJob, generateFleetInvite } from "./actions";
 import EscalationAlert from "./EscalationAlert";
+import Vehicles from "./Vehicles";
 import FleetLive, { type TruckView } from "./FleetLive";
 import { formatTRY } from "@/lib/money";
 import { getLang } from "../get-lang";
@@ -103,7 +104,7 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
   // Tenant isolation: every query below filters on the signed-in manager's
   // own fleet_id (demo stand-in for the Supabase RLS policies).
   const fleetId = profile.fleet_id;
-  const { fleet, jobs, quotes, roster, names, invites, invoices, trucks: truckRows } = await getFleetData(fleetId);
+  const { fleet, jobs, quotes, roster, names, invites, invoices, trucks: truckRows, vehicles, depots, vehiclesError } = await getFleetData(fleetId);
   const jobIds = new Set(jobs.map((j) => j.id));
   const latestQuoteByJob = new Map<string, { total: number; status: string }>();
   for (const q of quotes) {
@@ -113,6 +114,10 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
     latestQuoteByJob.set(q.job_id, q);
   }
   const nameOf = (id: string | null) => (id && names[id]) || "—";
+  const activeVehicles = vehicles.filter((v) => !v.archived_at).length;
+  const pendingFleet = fleet?.status === "pending";
+  // Writes need an approved fleet, a real database and a non-public build; the DB enforces the same.
+  const canWriteVehicles = fleet?.status === "approved" && !publicDemo && isSupabaseConfigured();
 
   // §13 — every fleet-sponsored request routes here at whichever of the
   // three real gates it's sitting at (range, firm repair price, tow price),
@@ -185,10 +190,10 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
         </p>
         <h1 className="relative mt-4 text-3xl font-black tracking-tight sm:text-4xl">{fleet?.name ?? t.fleet}</h1>
         <p className="relative mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
-          {t.summary(trucks.length, roster.length, fleet?.tax_number ?? null, fleet?.net_terms_days)} {t.summary2}
+          {t.summary(activeVehicles, roster.length, fleet?.tax_number ?? null, fleet?.net_terms_days)} {t.summary2}
         </p>
         <div className="relative mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label={t.kpi.trucks} value={`${moving} / ${trucks.length}`} sub={t.kpi.trucksSub(brokenCount, staleCount)} />
+        <Kpi label={t.kpi.trucks} value={vehiclesError ? "—" : activeVehicles} sub={trucks.length > 0 ? t.kpi.trucksSub(moving, brokenCount, staleCount) : t.kpi.noLive} />
         <Kpi label={t.kpi.open} value={openJobs.length} sub={t.kpi.openSub(countOf("ongoing"))} />
         <Kpi
           label={t.kpi.pending}
@@ -205,6 +210,23 @@ export default async function FleetDashboardPage({ searchParams }: PageProps<"/f
       </section>
 
       <EscalationAlert text={t.escalation} />
+
+      <section id="araclar">
+        <SectionTitle eyebrow={t.vehicles.eyebrow} title={t.vehicles.title} />
+        {pendingFleet && <p role="status" className="card mb-4 border-accent/40 bg-accent/10 p-4 text-sm font-medium">{t.vehicles.pendingBanner}</p>}
+        {publicDemo && <p className="mb-4 text-xs text-muted">{t.vehicles.demoNote}</p>}
+        {vehiclesError ? (
+          <p role="alert" className="card border-red-300 bg-red-50 p-4 text-sm font-medium text-red-700">{t.vehicles.loadError}</p>
+        ) : (
+          <Vehicles
+            t={t.vehicles}
+            vehicles={vehicles}
+            depots={depots}
+            drivers={roster.map((r) => ({ id: r.driver_id, name: nameOf(r.driver_id) }))}
+            canWrite={canWriteVehicles}
+          />
+        )}
+      </section>
 
       <section>
         <SectionTitle eyebrow={t.map.eyebrow} title={t.map.title}>

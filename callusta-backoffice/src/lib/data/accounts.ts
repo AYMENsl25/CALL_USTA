@@ -60,8 +60,8 @@ export async function createFleetForSignedInUser(req: AccountRequest): Promise<"
 }
 
 /** Saves the fleet application and normalized truck rows in one database transaction. */
-export async function submitFleetApplication(req: FleetApplication): Promise<boolean> {
-  if (isPublicDemoBuild() || !isSupabaseConfigured()) return false;
+export async function submitFleetApplication(req: FleetApplication): Promise<"ok" | "duplicate" | "error"> {
+  if (isPublicDemoBuild() || !isSupabaseConfigured()) return "error";
   const { error } = await (await createClient()).rpc("submit_fleet_account_request", {
     p_name: req.name,
     p_phone: req.phone,
@@ -71,5 +71,6 @@ export async function submitFleetApplication(req: FleetApplication): Promise<boo
     p_inventory: req.trucks,
   });
   if (error) console.error("submit_fleet_account_request rpc failed", error.code);
-  return !error;
+  if (!error) return "ok";
+  return error.code === "23505" ? "duplicate" : "error";
 }

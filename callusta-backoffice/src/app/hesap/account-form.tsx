@@ -2,10 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { PasswordField } from "@/components/PasswordField";
 import { submitAccount } from "./actions";
 import { accountTypes, vehicleTypes, type AccountType, type FieldName, type LeadState } from "./types";
 
-export function AccountForm({ initialType }: { initialType: AccountType }) {
+type PwLabels = { label: string; hint: string; show: string; hide: string; signedInNote: string };
+
+export function AccountForm({ initialType, signedIn, pw }: { initialType: AccountType; signedIn: boolean; pw: PwLabels }) {
   const [type, setType] = useState(initialType);
   // Locked while a submission is in flight, so the type can't change under it.
   const [busy, setBusy] = useState(false);
@@ -40,12 +43,12 @@ export function AccountForm({ initialType }: { initialType: AccountType }) {
           );
         })}
       </div>
-      <DetailsForm key={type} type={type} onBusy={setBusy} />
+      <DetailsForm key={type} type={type} onBusy={setBusy} signedIn={signedIn} pw={pw} />
     </>
   );
 }
 
-function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boolean) => void }) {
+function DetailsForm({ type, onBusy, signedIn, pw }: { type: AccountType; onBusy: (busy: boolean) => void; signedIn: boolean; pw: PwLabels }) {
   const current = accountTypes.find((item) => item.id === type)!;
   const [state, action, pending] = useActionState<LeadState, FormData>(submitAccount, { errors: {}, success: false });
   useEffect(() => onBusy(pending), [pending, onBusy]);
@@ -63,7 +66,7 @@ function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boole
 
   if (state.success) {
     const message = type === "filo"
-      ? "Firmanızı doğrulamak için sizi arayacağız; ardından filo paneli giriş bilgilerinizi göndereceğiz."
+      ? "Başvurunuz alındı. Bilgilerinizi inceliyoruz; filo erişimi onaydan sonra açılır."
       : type === "usta"
       ? "Kimlik ve ustalık belgesi doğrulaması için sizinle iletişime geçeceğiz."
       : type === "esnaf"
@@ -112,7 +115,18 @@ function DetailsForm({ type, onBusy }: { type: AccountType; onBusy: (busy: boole
       {field("phone", "Cep telefonu", "05XX XXX XX XX")}
       {current.company && field("company", current.companyLabel)}
       {field("extra", current.extraLabel, current.extraHint)}
-      {type === "filo" && field("email", "E-posta", "ad@firma.com")}
+      {type === "filo" && !signedIn && field("email", "E-posta", "ad@firma.com")}
+      {type === "filo" && !signedIn && (
+        <div className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold">
+          <label htmlFor="password">{pw.label}</label>
+          <PasswordField id="password" autoComplete="new-password" minLength={8} show={pw.show} hide={pw.hide}
+            invalid={!!state.errors.password} describedBy={state.errors.password ? "password-error" : "password-hint"} />
+          {state.errors.password
+            ? <span id="password-error" className="font-normal text-red-700">{state.errors.password}</span>
+            : <span id="password-hint" className="font-normal text-muted">{pw.hint}</span>}
+        </div>
+      )}
+      {type === "filo" && signedIn && <p className="col-span-full text-sm text-muted">{pw.signedInNote}</p>}
       {type === "filo" && (
         <div className="col-span-full">
           <div

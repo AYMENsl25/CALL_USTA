@@ -4,6 +4,9 @@ import { Logo } from "@/components/ui";
 import { AccountForm } from "./account-form";
 import { isAccountType } from "./types";
 import { isPublicDemoBuild } from "@/lib/supabase/config";
+import { getProfile } from "@/lib/auth/profile";
+import { AUTH_DICT } from "../auth-i18n";
+import { getLang } from "../get-lang";
 import styles from "./hesap.module.css";
 
 export const metadata: Metadata = { title: "Hesap açın · Usta Çağır" };
@@ -29,6 +32,10 @@ export default async function HesapPage({ searchParams }: {
   }
   const { tur } = await searchParams;
   const type = isAccountType(tur) ? tur : "filo";
+  const dict = AUTH_DICT[await getLang()];
+  const t = dict.hesap;
+  const signedIn = !!(await getProfile());
+  const pw = { label: dict.password, hint: t.fleetPasswordHint, show: dict.show, hide: dict.hide, signedInNote: t.fleetSignedIn };
   return (
     <div className={styles.shell + " min-h-screen bg-paper text-ink"}>
       <header className="border-b border-panel-line">
@@ -41,7 +48,7 @@ export default async function HesapPage({ searchParams }: {
         <p className="text-[13px] font-extrabold tracking-[0.16em] text-accent-dark uppercase">Adım 1 / 2</p>
         <h1 className="mt-2.5 text-[44px] leading-[1.02] font-black tracking-[-0.04em] sm:text-[52px]">Siz kimsiniz?</h1>
         <p className="mt-3 text-[17px] text-muted">Hesabınız buna göre açılır. Daha sonra değiştirebilirsiniz.</p>
-        <AccountForm key={type} initialType={type} />
+        <AccountForm key={type} initialType={type} signedIn={signedIn} pw={pw} />
       </main>
     </div>
   );

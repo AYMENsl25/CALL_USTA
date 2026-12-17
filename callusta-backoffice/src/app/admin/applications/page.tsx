@@ -96,6 +96,8 @@ export default async function ApplicationsPage({ searchParams }: {
         invalid: "Başvuru bilgisi geçersiz.", "note-required": "Engellemek için kısa bir açıklama gerekli.",
         "already-reviewed": "Bu başvuru başka biri tarafından incelenmiş olabilir; listeyi yenileyin.",
         unavailable: "Başvuru kuyruğu şu anda kullanılamıyor.",
+        unconfirmed: "Başvuru sahibi e-postasını henüz doğrulamadı; onaylanamaz.",
+        "duplicate-plate": "Listedeki bir plaka bu filoda zaten kayıtlı; onaylanamadı.",
         "application-approved": "Filo başvurusu onaylandı.",
       }
     : {
@@ -104,6 +106,8 @@ export default async function ApplicationsPage({ searchParams }: {
         invalid: "The application details are invalid.", "note-required": "Add a short reason before blocking an application.",
         "already-reviewed": "This application may have been reviewed by someone else. Refresh the queue.",
         unavailable: "The application queue is currently unavailable.",
+        unconfirmed: "The applicant has not confirmed their email yet; it cannot be approved.",
+        "duplicate-plate": "A listed plate is already registered in this fleet; the application was not approved.",
         "application-approved": "Fleet application approved.",
       };
 
@@ -158,7 +162,9 @@ export default async function ApplicationsPage({ searchParams }: {
                     <div><dt className="text-xs text-muted">{tr ? "Telefon" : "Phone"}</dt><dd className="mt-1 font-semibold">{application.phone}</dd></div>
                     <div><dt className="text-xs text-muted">{tr ? "Kamyon" : "Trucks"}</dt><dd className="mt-1 font-semibold">{application.account_request_trucks.length} / {application.extra}</dd></div>
                   </dl>
-                  {!application.fleet_id && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr ? "Bu talep henüz bir filo hesabına bağlı değil. Onay kararı tek başına panele giriş oluşturmaz; erişim vermeden önce hesap oluşturulup bağlanmalıdır." : "No fleet account is linked to this request yet. Approval alone does not create dashboard access; create and link the account before granting access."}</p>}
+                  {application.fleet_id
+                    ? <p className="mt-4 text-sm font-semibold text-green-700">{tr ? "E-posta doğrulandı · hesap bağlı" : "Email confirmed · account linked"}</p>
+                    : <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr ? "Başvuru sahibi e-postasını henüz doğrulamadı, bu yüzden şimdilik onaylanamaz." : "The applicant has not confirmed their email yet, so it cannot be approved yet."}</p>}
                   <details className="mt-4 rounded-xl border border-panel-line">
                     <summary className="cursor-pointer px-4 py-3 font-semibold">{tr ? "Kamyon ve depo ayrıntılarını göster" : "Show truck and depot details"}</summary>
                     <div className="overflow-x-auto border-t border-panel-line">
@@ -173,7 +179,8 @@ export default async function ApplicationsPage({ searchParams }: {
                       <input type="hidden" name="request_id" value={application.id} /><input type="hidden" name="decision" value="approved" />
                       <label className="sr-only" htmlFor={`app-approve-note-${application.id}`}>{tr ? "İnceleme notu (isteğe bağlı)" : "Review note (optional)"}</label>
                       <input id={`app-approve-note-${application.id}`} name="review_note" maxLength={500} placeholder={tr ? "İnceleme notu (isteğe bağlı)" : "Review note (optional)"} className="min-h-11 w-full rounded-lg border border-panel-line px-3 text-sm sm:w-64" />
-                      <button className="min-h-11 rounded-lg bg-accent px-4 font-bold text-white hover:bg-accent-dark" type="submit">{tr ? "Onayla" : "Approve"}</button>
+                      <button className="min-h-11 rounded-lg bg-accent px-4 font-bold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:bg-panel-line disabled:text-muted" type="submit" disabled={!application.fleet_id}>{tr ? "Onayla" : "Approve"}</button>
+                      <p className="w-full text-xs text-muted">{tr ? `Onaylamak, listedeki ${application.account_request_trucks.length} kamyonu filonun paneline ekler.` : `Approving adds the ${application.account_request_trucks.length} listed trucks to the fleet's dashboard.`}</p>
                     </form>
                     <form action={reviewFleetApplication} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="request_id" value={application.id} /><input type="hidden" name="decision" value="blocked" />

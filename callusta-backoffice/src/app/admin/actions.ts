@@ -61,7 +61,8 @@ export async function reviewFleetApplication(formData: FormData) {
   });
   if (error) {
     console.error("fleet application review failed", error.code);
-    redirect("/admin/applications?result=failed");
+    const known: Record<string, string> = { UC001: "unconfirmed", P0002: "already-reviewed", "23505": "duplicate-plate" };
+    redirect(`/admin/applications?result=${known[error.code] ?? "failed"}`);
   }
 
   revalidatePath("/admin/applications");

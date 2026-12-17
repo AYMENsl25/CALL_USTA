@@ -115,7 +115,12 @@ const tr = {
     kvkk: "Devam etmek için KVKK onayınızı verin.",
     failed: "Kaydınız alınamadı. Biraz sonra tekrar deneyin.",
     demoDisabled: "Bu tanıtım sürümünde başvuru alınmıyor.",
-    fleetCreated: "Filo başvurunuz ve kamyon listeniz alındı. Bilgileri inceleyip sizinle iletişime geçeceğiz; filo erişimi onaydan sonra açılır.",
+    fleetCreated: "Başvurunuz alındı. Bilgilerinizi inceliyoruz; filo erişimi onaydan sonra açılır.",
+    fleetCheckEmail: "E-postanızı kontrol edin ve onay bağlantısına tıklayın; başvurunuzu bundan sonra inceleriz. Ardından az önce seçtiğiniz e-posta ve şifreyle giriş yaparsınız. Bu e-postayla zaten bir hesabınız varsa giriş yapıp başvuruyu oradan yapın.",
+    fleetPasswordHint: "En az 8 karakter. Onaydan sonra bu şifreyle giriş yaparsınız.",
+    fleetPasswordWeak: "Şifre en az 8, en fazla 72 karakter olmalı.",
+    fleetSignedIn: "Başvuru, şu anda giriş yaptığınız hesaba bağlanacak.",
+    fleetDuplicate: "Bu telefon numarası için zaten bir başvuru var. Hesabınız varsa giriş yapıp başvuruyu oradan yapın.",
   },
 };
 
@@ -231,7 +236,12 @@ const en: AuthDict = {
     kvkk: "Accept the KVKK notice to continue.",
     failed: "We couldn't save your request. Try again shortly.",
     demoDisabled: "Account requests are disabled in this public demo.",
-    fleetCreated: "Your fleet application and truck list were received. We'll review the details and contact you; fleet access opens after approval.",
+    fleetCreated: "Application received. We're reviewing your details; fleet access opens after approval.",
+    fleetCheckEmail: "Check your email and click the confirmation link; we review the application after that. Then you sign in with the email and password you just chose. If you already have an account with this email, sign in and apply from there.",
+    fleetPasswordHint: "At least 8 characters. You'll sign in with it after approval.",
+    fleetPasswordWeak: "Password must be 8 to 72 characters.",
+    fleetSignedIn: "The application will be linked to the account you are signed in with.",
+    fleetDuplicate: "A request already exists for this phone number. If you have an account, sign in and apply from there.",
   },
 };
 

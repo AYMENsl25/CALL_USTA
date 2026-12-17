@@ -100,10 +100,13 @@ select is(public.is_tow_member('aaaaaaaa-0000-0000-0000-000000000001'), true, 'a
 select is((select count(*)::int from public.tow_trucks), 1, 'driver reads own company trucks');
 select is((select count(*)::int from public.jobs where id = 'ffffffff-0000-0000-0000-000000000001'),
   1, 'assigned driver reads assigned job');
-select throws_ok($$update public.jobs
+-- RLS now hides the row from a non-driver role, so the update matches nothing.
+with changed as (
+  update public.jobs
   set tow_driver_id = 'dddddddd-0000-0000-0000-000000000004'
-  where id = 'ffffffff-0000-0000-0000-000000000002'$$,
-  '42501', 'Tow assignments must use the authorized towing RPC.', 'driver cannot bypass assignment RPC');
+  where id = 'ffffffff-0000-0000-0000-000000000002'
+  returning id
+) select is((select count(*)::int from changed), 0, 'driver cannot bypass assignment RPC');
 select throws_ok($$select public.rpc_assign_tow_driver(
   'ffffffff-0000-0000-0000-000000000001',
   'dddddddd-0000-0000-0000-000000000004'
