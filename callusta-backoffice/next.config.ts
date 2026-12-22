@@ -13,6 +13,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://tiles.openfreemap.org",
   "font-src 'self' data:",
+  "media-src 'self' blob:", // welcome films, see WelcomeMotion.tsx
   `connect-src 'self' https://tiles.openfreemap.org https://*.supabase.co wss://*.supabase.co${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
@@ -35,7 +36,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Versioned folder (WelcomeMotion.tsx), so these files never change in place.
+      { source: "/welcome/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
   // A stray package-lock.json two levels up (unrelated to this project)
   // makes Next.js infer the wrong workspace root — pin it explicitly.
