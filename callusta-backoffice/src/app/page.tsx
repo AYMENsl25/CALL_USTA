@@ -5,53 +5,83 @@ import { cookies } from "next/headers";
 import { getProfile } from "@/lib/auth/profile";
 import { roleHome } from "@/lib/auth/role-home";
 import { Logo } from "@/components/ui";
-import { CONTACT, phoneHref, whatsappHref } from "@/lib/contact";
-import { DICT, isLang, type Lang } from "./landing-i18n";
-import { Hero3D } from "./Hero3D";
+import { CONTACT, phoneHref } from "@/lib/contact";
+import { DICT, isLang, type Lang, type LandingCopy } from "./landing-i18n";
+import { Faq } from "./Faq";
+import { FleetMap } from "./FleetMap";
+import { FleetTry } from "./FleetTry";
+import { HelpSearch } from "./HelpSearch";
+import { JoinPicker } from "./JoinPicker";
+import { Icon, type IconName } from "./LandingIcon";
+import { LandingMotion } from "./LandingMotion";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ScrollFX } from "./ScrollFX";
-import { AudienceLink, ClosingCta, SegmentSwitcher, StickyCta } from "./SegmentSwitcher";
+import { VideoButton } from "./VideoButton";
 import s from "./home.module.css";
 
 // Public landing page (proxy.ts lets "/" through without a session).
 // Copy + honesty rules: ./landing-i18n.ts. Styles: ./home.module.css.
 
-export const metadata: Metadata = { title: "Usta Çağır — Yolda kalan herkese, en yakın usta" };
-
-/** CONTACT still holds "[...]" placeholders until the founder fills it in; never print those. */
-const known = (v: string) => !!v && !v.includes("[");
-
-const ICON_PATHS: Record<string, string[]> = {
-  wrench: ["M14.5 5.5a4.5 4.5 0 00-5.7 5.7L3 17l4 4 5.8-5.8a4.5 4.5 0 005.7-5.7l-2.8 2.8-2.4-.5-.5-2.4z"],
-  tow: ["M2 16V9h9v7", "M11 11h4l3 3v2h-7", "M14 6l7-3", "M21 3v6", "M5 19a2 2 0 100-4 2 2 0 000 4zM16 19a2 2 0 100-4 2 2 0 000 4z"],
-  tire: ["M12 21a9 9 0 100-18 9 9 0 000 18z", "M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z", "M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"],
-  bolt: ["M13 2L4 14h7l-1 8 9-12h-7z"],
+export const metadata: Metadata = {
+  title: "Usta Çağır · Aracınız için usta, çekici ve parça",
+  description: "Otomobil, kamyon ve tır için belgeli usta ve çekici. Önce fiyat aralığını, sonra kesin fiyatı siz onaylarsınız.",
 };
-const SERVICE_ICONS = ["wrench", "tow", "tire", "bolt"];
-function Icon({ name }: { name: string }) {
+
+const IMG = "/welcome/v2";
+const ROOT = "ana-sayfa";
+const SERVICES = [
+  { img: "usta", href: "#ara" },
+  { img: "cekici", href: "#ara" },
+  { img: "parca", href: "#pazar", soon: true, zoom: true },
+  { img: "aksesuar", href: "#pazar", soon: true },
+];
+const LISTINGS = [
+  { img: "p-kamera", driver: true },
+  { img: "p-lastik", driver: false },
+  { img: "p-jant", driver: true },
+  { img: "p-aku", driver: false },
+];
+
+function Robot({ who, small, once, alt = "" }: { who: "yoldas" | "usta"; small?: boolean; once?: boolean; alt?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {ICON_PATHS[name].map((d) => <path key={d} d={d} />)}
-    </svg>
-  );
-}
-function MailIcon({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 7l9 6 9-6" />
-    </svg>
-  );
-}
-function WhatsAppIcon({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.8-1.4a.5.5 0 000-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.4-.3z" />
-    </svg>
+    <div className={`${s.perch} ${small ? s.perchSmall : ""}`} data-perch={who} data-once={once || undefined}>
+      <div className={s.flyer} data-flyer>
+        <div className={s.trail} data-trail aria-hidden><i /><i /><i /></div>
+        {who === "yoldas" ? (
+          <Image data-nod className={s.nod} src={`${IMG}/yoldas.webp`} alt={alt} width={190} height={174} priority={once} />
+        ) : (
+          <>
+            <Image src={`${IMG}/ustabot.webp`} alt={alt} width={190} height={189} />
+            <Image data-arm className={s.arm} src={`${IMG}/ustabot-kol.webp`} alt="" width={190} height={189} />
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
-const CORRIDOR = ["Tuzla", "Gebze", "Dilovası", "İzmit"];
+function Chat({ t, name, children }: { t: LandingCopy["bots"]; name: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={`${name}, ${t.chat}`} className={s.chat}>
+      <p className={s.chatHead}>{t.chat}</p>
+      {children}
+    </div>
+  );
+}
+function Said({ t, children }: { t: LandingCopy["bots"]; children: string }) {
+  return <p className={s.said}><span><Icon name="mic" size={14} />{t.said}</span>{children}</p>;
+}
+function Reply({ t, name, aloud, buttons, children }: { t: LandingCopy["bots"]; name: string; aloud?: boolean; buttons?: string[]; children: string }) {
+  return (
+    <div className={s.reply}>
+      <p className={s.replyWho}>{name}{aloud && <span><Icon name="speaker" size={14} />{t.reads}</span>}</p>
+      <p>{children}</p>
+      {buttons && <p aria-hidden className={s.replyBtns}>{buttons.map((b) => <span key={b}>{b}</span>)}</p>}
+    </div>
+  );
+}
+function BotPoints({ items, icons }: { items: string[]; icons: IconName[] }) {
+  return <ul className={s.botPoints}>{items.map((p, i) => <li key={p}><Icon name={icons[i]} size={18} />{p}</li>)}</ul>;
+}
 
 export default async function LandingPage({ searchParams }: PageProps<"/">) {
   const q = (await searchParams).lang;
@@ -60,260 +90,270 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
   const t = DICT[lang];
 
   const profile = await getProfile();
-  const panelHref = profile ? roleHome(profile.role) : null;
-  const waReal = whatsappHref(t.wa.text); // null until CONTACT.PHONE_E164 is set
+  const account = profile ? { href: roleHome(profile.role), label: t.nav.toPanel } : { href: "/login", label: t.nav.login };
+  const mail = `mailto:${CONTACT.EMAIL}`;
   const tel = phoneHref();
-
-  // Contact action: WhatsApp once CONTACT has a number, an honest email link until then.
-  const ask = waReal
-    ? { href: waReal, label: t.hero.whatsapp, icon: <WhatsAppIcon /> }
-    : { href: `mailto:${CONTACT.EMAIL}`, label: t.hero.email, icon: <MailIcon /> };
-
-  const navLinks = [
-    { href: "#hizmetler", label: t.nav.services },
-    { href: "#nasil", label: t.nav.how },
-    { href: "#panel", label: t.nav.panel },
-    { href: "#bolge", label: t.nav.area },
-    { href: "#usta", label: t.nav.usta },
-    { href: "#sss", label: t.nav.faq },
-  ];
-  const account = panelHref ? { href: panelHref, label: t.nav.toPanel } : { href: "/login", label: t.nav.login };
+  // WhatsApp once CONTACT has a number, e-mail until then.
+  const write = CONTACT.PHONE_E164
+    ? { base: `https://wa.me/${CONTACT.PHONE_E164}`, param: "text" as const }
+    : { base: mail, param: "body" as const };
 
   return (
-    <div lang={lang} className={s.page}>
-      <ScrollFX key={lang} revealClass={s.reveal} />
+    <div lang={lang} id={ROOT} className={s.page}>
+      <LandingMotion key={lang} rootId={ROOT} />
 
       <header className={s.header}>
-        <nav className={s.nav} aria-label={t.nav.label}>
-          <Logo size={36} />
-          <ul className={s.navLinks}>
-            {navLinks.map((l) => (
-              <li key={l.href}><a href={l.href} className={s.navLink}>{l.label}</a></li>
-            ))}
-            <li className={s.navMobileOnly}><Link href={account.href} className={s.navLink}>{account.label}</Link></li>
-          </ul>
-          <div className={s.navEnd}>
-            <LanguageSwitcher lang={lang} label={t.language} />
-            <Link href={account.href} className={`${s.navLink} ${s.navDesktopOnly} font-semibold`}>{account.label}</Link>
-            <AudienceLink className={s.btnInkSm}>{t.nav.signup}</AudienceLink>
-          </div>
+        <Logo size={36} />
+        <nav aria-label={t.nav.label} className={s.nav}>
+          <a href="#ne">{t.nav.what}</a>
+          <a href="#pazar">{t.nav.market}</a>
+          <a href="#uygulama">{t.nav.app}</a>
+          <a href="#katil">{t.nav.join}</a>
+          <Link href="/filo" className={s.navFleet}><Icon name="truck" size={18} />{t.nav.fleets}</Link>
         </nav>
+        <div className={s.headEnd}>
+          <div className={s.headLang}><LanguageSwitcher lang={lang} label={t.language} /></div>
+          <Link href={account.href} className={s.login}>{account.label}</Link>
+          {!profile && <Link href="/hesap?tur=bireysel" className={`${s.key} ${s.keyAct}`}>{t.nav.signup}</Link>}
+          <details className={s.menu} data-menu>
+            <summary aria-label={t.nav.menu}><Icon name="menu" size={22} /></summary>
+            <nav aria-label={t.nav.phoneLabel}>
+              <Link href="/filo" className={s.navFleet}><Icon name="truck" size={18} />{t.nav.fleets}</Link>
+              <a href="#ne">{t.nav.what}</a>
+              <a href="#nasil">{t.nav.how}</a>
+              <a href="#uygulama">{t.nav.app}</a>
+              <a href="#bot">{t.nav.helpers}</a>
+              <a href="#pazar">{t.nav.market}</a>
+              <Link href={account.href}>{account.label}</Link>
+              <LanguageSwitcher lang={lang} label={t.language} />
+            </nav>
+          </details>
+        </div>
       </header>
 
-      <main id="top">
-        {/* 1. Hero: copy + audience tabs, usta photo with two static example cards */}
-        <section className={`${s.wrap} ${s.hero}`}>
-          <div className={s.heroCopy}>
-            <p className={s.badge}><span aria-hidden />{t.hero.pilot}</p>
-            <h1 className={s.h1}>{t.hero.h1} <span className="block text-accent-dark">{t.hero.h1accent}</span></h1>
-            <SegmentSwitcher
-              t={t.segments}
-              label={t.hero.segLabel}
-              wa={{ href: ask.href, label: ask.label, note: t.hero.whatsappNote, icon: ask.icon }}
-            />
+      <main>
+        <section className={s.hero} aria-labelledby="hero-h">
+          <div className={s.heroPhoto}>
+            <Image src={`${IMG}/hero.webp`} alt={t.hero.photoAlt} fill priority sizes="(min-width: 1440px) 1376px, 100vw" />
+            <div className={s.heroCopy}>
+              <ul className={s.vehicles}>{t.hero.vehicles.map((v) => <li key={v}>{v}</li>)}</ul>
+              <h1 id="hero-h">{t.hero.h1}</h1>
+              <p>{t.hero.lead}</p>
+            </div>
+            <span className={s.photoNote}>{t.photoNote}</span>
+            <div className={s.nearby}>
+              <div><p>{t.hero.nearby}</p><small>{t.hero.nearbyNote}</small></div>
+              <ul>
+                {t.hero.results.map((r, i) => (
+                  <li key={r.name}><span className={s.tile}><Icon name={i ? "tow" : "wrench"} /></span><div><strong>{r.name}</strong><p data-ok={!i || undefined}>{r.note}</p></div></li>
+                ))}
+              </ul>
+            </div>
           </div>
 
-          <div className={s.heroMedia}>
-            <div className={s.heroPhoto}>
-              <Image
-                src="/images/usta-workshop-hero.webp"
-                alt={t.hero.photoAlt}
-                fill
-                priority
-                sizes="(min-width: 1200px) 520px, (min-width: 900px) 45vw, 100vw"
-                className="object-cover object-[65%_30%]"
-              />
+          <div className={s.heroRow}>
+            <div id="ara" className={s.searchCol}>
+              <HelpSearch key={lang} t={t.search} write={write} />
+              <div className={s.under}>
+                <p>{t.hero.fleetAsk} <Link href="/filo">{t.hero.fleetLink} <span aria-hidden>→</span></Link></p>
+                <a href="tel:112">{t.hero.danger}</a>
+              </div>
             </div>
-            <div className={`${s.demo} ${s.demoQuote}`}>
-              <p className={s.demoTag}>{t.hero.quoteLabel}</p>
-              <p className={s.demoSmall}>{t.hero.quoteTitle}</p>
-              <p className={s.demoBig}>{t.hero.quoteRange}</p>
-              <p className={s.demoSmall}>{t.hero.quoteVat}</p>
-              <p className={s.demoWait}><span aria-hidden />{t.hero.quoteStatus}</p>
-            </div>
-            <div className={`${s.demo} ${s.demoStatus}`}>
-              <p className={s.demoTag}>{t.hero.statusLabel}</p>
-              <p className={s.demoGo}><span aria-hidden />{t.hero.statusText}</p>
-            </div>
+            <aside aria-label={t.hello.label} className={s.hello}>
+              <Robot who="yoldas" small once alt={t.hello.alt} />
+              <div className={s.bubble}>
+                <p className={s.eyebrow}>{t.hello.who}</p>
+                <p>{t.hello.text}</p>
+                <a href="#bot" className={`${s.key} ${s.keyLight}`}>{t.hello.cta}</a>
+              </div>
+            </aside>
           </div>
         </section>
 
-        {/* Factual trust strip */}
-        <section className={s.rules}>
-          <ul className={s.wrap}>
-            {t.rules.map((r) => <li key={r}><span aria-hidden>✓</span>{r}</li>)}
-          </ul>
+        <section id="filo" className={s.edge} aria-labelledby="filo-h">
+          <div className={`${s.band} ${s.fleet} ${s.fleetBig}`}>
+            <div data-rise>
+              <p className={s.badge}><Icon name="truck" size={18} />{t.fleet.eyebrow}</p>
+              <h2 id="filo-h">{t.fleet.title}</h2>
+              <p className={s.lead}>{t.fleet.lead}</p>
+              <div className={s.fleetBtns}>
+                <Link href="/filo" className={`${s.key} ${s.keyLight}`}>{t.fleet.cta}<Icon name="arrow" size={18} /></Link>
+                <Link href="/hesap?tur=filo" className={`${s.key} ${s.keyInk}`}>{t.fleet.open}</Link>
+              </div>
+            </div>
+            <div data-tilt>
+              <div className={s.panelWin}>
+                <div className={s.panelTop}>
+                  <p><Icon name="truck" />{t.fleet.panel}</p>
+                  <ul>{t.fleet.kpis.map(([n, l]) => <li key={l}><strong>{n}</strong>{l}</li>)}</ul>
+                </div>
+                <FleetTry key={lang} t={t.fleet} sample={t.sample} />
+              </div>
+            </div>
+            <FleetMap key={`${lang}-map`} t={t.fleet.map} soon={t.soon} sample={t.sample} />
+          </div>
         </section>
 
-        {/* 2. Services */}
-        <section id="hizmetler" className={`${s.wrap} ${s.section}`}>
-          <p className={s.eyebrow}>{t.services.eyebrow}</p>
-          <h2 className={s.h2}>{t.services.title}</h2>
-          <ul className={s.services}>
-            {t.services.items.map((sv, i) => (
-              <li key={sv.t} className={s.reveal}>
-                <span className={s.svcIcon}><Icon name={SERVICE_ICONS[i]} /></span>
-                <h3>{sv.t}</h3>
-                <p>{sv.b}</p>
+        <section id="ne" className={s.section} aria-labelledby="ne-h">
+          <div className={s.headRow}>
+            <div><p className={s.eyebrow}>{t.what.eyebrow}</p><h2 id="ne-h">{t.what.title}</h2></div>
+            <p className={s.lead}>{t.what.lead}</p>
+          </div>
+          <ul className={s.cards}>
+            {t.what.items.map((it, i) => (
+              <li key={it.t} data-rise>
+                <a href={SERVICES[i].href} className={s.card}>
+                  <span className={s.cardPhoto}><Image src={`${IMG}/${SERVICES[i].img}.webp`} alt={it.alt} fill sizes="(min-width: 980px) 320px, 50vw" data-zoom={SERVICES[i].zoom} /></span>
+                  <span className={s.cardText}>
+                    <span className={s.cardTitle}>{it.t}{SERVICES[i].soon && <span className={s.soon}>{t.soon}</span>}</span>
+                    <span className={s.cardBody}>{it.b}</span>
+                    <span className={s.cardCta}>{it.cta}<Icon name="arrow" size={16} /></span>
+                  </span>
+                </a>
               </li>
             ))}
           </ul>
-          <p className={s.note}>{t.services.note}</p>
         </section>
 
-        {/* 3. Three steps */}
-        <section id="nasil" className={s.dark}>
-          <div className={`${s.wrap} ${s.section}`}>
-            <p className={`${s.eyebrow} text-[#ff9a5c]!`}>{t.how.eyebrow}</p>
-            <h2 className={`${s.h2} max-w-[820px]`}>{t.how.title}</h2>
-            <ol className={s.steps}>
-              {t.how.steps.map((st, i) => (
-                <li key={st.title} className={s.reveal}>
-                  <p className={s.stepNum}>{String(i + 1).padStart(2, "0")}</p>
-                  <h3>{st.title}</h3>
-                  <p>{st.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* 4. Fleet panel: real screenshot + product roadmap */}
-        <section id="panel" className={`${s.wrap} ${s.section}`}>
-          <p className={s.eyebrow}>{t.panel.eyebrow}</p>
-          <h2 className={s.h2}>{t.panel.title}</h2>
-          <p className={s.lead}>{t.panel.lead}</p>
-          <div className={s.panelGrid}>
-            <figure className={`${s.reveal} ${s.browser}`}>
-              <figcaption className={s.browserBar}>
-                <span aria-hidden className={s.dots}><i /><i /><i /></span>
-                {t.panel.shotLabel}
-              </figcaption>
-              <div className={s.shot}>
-                <Image src="/images/panel-fleet.webp" alt={t.panel.shotAlt} fill sizes="(min-width: 1200px) 720px, (min-width: 960px) 60vw, 100vw" className="object-cover object-top" />
-              </div>
-            </figure>
-            <ul className={`${s.reveal} ${s.points}`}>
-              {t.panel.points.map((p) => <li key={p}><span aria-hidden>✓</span>{p}</li>)}
-            </ul>
-          </div>
-          <div className={s.roadmap}>
-            <p>{t.panel.roadmapTitle}</p>
-            <ul>
-              {t.panel.products.map((p) => (
-                <li key={p.name} className={s[p.state]}>
-                  {p.name} <span>{t.panel[p.state]}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* 5. Pilot service area + calm 3D corridor */}
-        <section id="bolge" className={s.pale}>
-          <div className={`${s.wrap} ${s.section} ${s.area}`}>
-            <div className={s.areaCopy}>
-              <p className={s.eyebrow}>{t.area.eyebrow}</p>
-              <h2 className={s.h2}>{t.area.title}</h2>
-              <p className={s.lead}>{t.area.body}</p>
-              <ol className={s.corridor}>
-                {CORRIDOR.map((c) => <li key={c}>{c}</li>)}
-              </ol>
-              <p className={s.disclaimer}>{t.area.disclaimer}</p>
-              <a href={ask.href} className={s.btnGreen}>{ask.icon}{t.area.cta}</a>
+        <section id="uygulama" className={s.edge} aria-labelledby="app-h">
+          <div className={`${s.band} ${s.app}`}>
+            <div data-rise>
+              <p className={s.badge}><Icon name="clock" size={18} />{t.app.badge}</p>
+              <h2 id="app-h">{t.app.title}</h2>
+              <p className={s.lead}>{t.app.lead}</p>
+              <ul className={s.ticks}>{t.app.points.map((p) => <li key={p}><Icon name="check" />{p}</li>)}</ul>
+              <ul aria-label={t.app.stores} className={s.stores}>
+                <li><Icon name="phone" />App Store<span>{t.soon}</span></li>
+                <li><Icon name="play" />Google Play<span>{t.soon}</span></li>
+              </ul>
             </div>
-            <Hero3D />
+            <figure data-tilt>
+              <VideoButton t={t.app} />
+              <figcaption><span>{t.app.videoNote}</span><span>{t.app.videoSample}</span></figcaption>
+            </figure>
           </div>
         </section>
 
-        {/* 6. Usta and tow-firm recruitment */}
-        <section id="usta" className={`${s.wrap} ${s.section} ${s.usta}`}>
-          <div className={`${s.reveal} ${s.ustaPhoto}`}>
-            <Image
-              src="/images/sanayi-provider-team.webp"
-              alt={t.usta.alt}
-              fill
-              sizes="(min-width: 1200px) 560px, (min-width: 900px) 45vw, 100vw"
-              className="object-cover object-center"
-            />
-          </div>
-          <div className={s.ustaCopy}>
-            <p className={`${s.eyebrow} text-signal-dark!`}>{t.usta.eyebrow}</p>
-            <h2 className={s.h2}>{t.usta.title}</h2>
-            <p className={s.lead}>{t.usta.body}</p>
-            <ol className={s.ustaSteps}>
-              {t.usta.steps.map((st, i) => (
-                <li key={st.t}><span aria-hidden>{i + 1}</span><div><strong>{st.t}</strong><p>{st.b}</p></div></li>
+        <section id="nasil" className={s.section} aria-labelledby="nasil-h">
+          <div className={s.howHead}><h2 id="nasil-h">{t.how.title}</h2><small>{t.sample}</small></div>
+          <div className={s.steps}>
+            <div data-line className={s.line} aria-hidden />
+            <ol>
+              {t.how.steps.map((st, i) => (
+                <li key={st.t}>
+                  <span data-key aria-hidden className={s.stepKey}>{`0${i + 1}`}</span>
+                  <h3>{st.t}</h3>
+                  <p>{st.b}</p>
+                  {st.tag && <p className={s.tag} data-ok={i === 2 || undefined}>{st.tag}</p>}
+                </li>
               ))}
             </ol>
-            <p className={s.perk}><span aria-hidden>✓</span>{t.usta.perk}</p>
-            <Link href="/hesap?tur=usta" className={s.btnGreen}>{t.usta.cta} <span aria-hidden>→</span></Link>
           </div>
         </section>
 
-        {/* 7. FAQ */}
-        <section id="sss" className={`${s.wrap} ${s.section} ${s.faq}`}>
-          <h2 className={s.h2}>{t.faq.title}</h2>
-          <div className={s.faqList}>
-            {t.faq.items.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}<span aria-hidden>+</span></summary>
-                <p>{f.a}</p>
-              </details>
+        <section id="bot" className={s.edge} aria-labelledby="bot-h">
+          <div className={`${s.band} ${s.bots}`}>
+            <div aria-hidden className={s.cab}><Image src={`${IMG}/kabin.webp`} alt="" fill sizes="(min-width: 1440px) 1376px, 100vw" /></div>
+            <div data-rise className={s.botsHead}>
+              <p className={s.badge}><Icon name="clock" size={18} />{t.bots.badge}</p>
+              <h2 id="bot-h">{t.bots.title}</h2>
+            </div>
+            <ul className={s.agents}>
+              <li>
+                <div className={s.stage}><Robot who="yoldas" /></div>
+                <div className={s.agent}>
+                  <p className={s.eyebrow}>{t.bots.driver.who}</p>
+                  <h3>{t.bots.driver.name}</h3>
+                  <p className={s.lead}>{t.bots.driver.lead}</p>
+                  <Chat t={t.bots} name={t.bots.driver.name}>
+                    <Said t={t.bots}>{t.bots.driver.says}</Said>
+                    <Reply t={t.bots} name={t.bots.driver.name} buttons={t.bots.driver.a1btn}>{t.bots.driver.a1}</Reply>
+                  </Chat>
+                  <BotPoints items={t.bots.driver.points} icons={["note", "speaker", "find"]} />
+                </div>
+              </li>
+              <li>
+                <div className={s.stage}><Robot who="usta" /></div>
+                <div className={s.agent}>
+                  <p className={s.eyebrow}>{t.bots.usta.who}</p>
+                  <h3>{t.bots.usta.name}</h3>
+                  <p className={s.lead}>{t.bots.usta.lead}</p>
+                  <Chat t={t.bots} name={t.bots.usta.name}>
+                    <Said t={t.bots}>{t.bots.usta.says}</Said>
+                    <Reply t={t.bots} name={t.bots.usta.name} aloud buttons={t.bots.usta.a2btn}>{t.bots.usta.a2}</Reply>
+                  </Chat>
+                  <BotPoints items={t.bots.usta.points} icons={["speaker", "list", "mic"]} />
+                </div>
+              </li>
+            </ul>
+            <p className={s.rule}><Icon name="shield" size={22} /><span>{t.bots.rule}</span></p>
+          </div>
+        </section>
+
+        <section id="pazar" className={s.edge} aria-labelledby="pazar-h">
+          <div className={`${s.band} ${s.market}`}>
+            <div data-rise className={s.headRow}>
+              <div>
+                <p className={`${s.badge} ${s.badgeDark}`}><Icon name="clock" size={18} />{t.soon}</p>
+                <h2 id="pazar-h">{t.market.title}</h2>
+                <p className={s.lead}>{t.market.lead}</p>
+              </div>
+              <p className={s.post}><Icon name="plus" />{t.market.post}<small>{t.market.postSoon}</small></p>
+            </div>
+            <ul aria-label={t.market.listings} className={`${s.cards} ${s.listings}`}>
+              {t.market.items.map((it, i) => (
+                <li key={it.t} data-rise>
+                  <div className={s.listPhoto}>
+                    <Image src={`${IMG}/${LISTINGS[i].img}.webp`} alt={it.alt} width={190} height={190} />
+                    <span data-ok={!LISTINGS[i].driver || undefined}>{LISTINGS[i].driver ? t.market.sellerDriver : t.market.sellerUsta}</span>
+                  </div>
+                  <div className={s.listText}><small>{it.cat}</small><h3>{it.t}</h3><p><strong>{it.price}</strong><span>{it.place}</span></p></div>
+                </li>
+              ))}
+            </ul>
+            <p className={s.foot}><span>{t.market.banned}</span><span>{t.market.listings}</span></p>
+          </div>
+        </section>
+
+        <section id="katil" className={s.edge} aria-labelledby="katil-h">
+          <JoinPicker t={t.join} photoNote={t.photoNote} />
+        </section>
+
+        <section className={`${s.section} ${s.trustWrap}`} aria-label={t.trust.label}>
+          <ul className={s.trust}>
+            {t.trust.items.map((it, i) => (
+              <li key={it.t}><span className={s.tile} data-ok={i === 1 || undefined}><Icon name={(["lines", "shield", "list"] as const)[i]} size={22} /></span><div><strong>{it.t}</strong><p>{it.b}</p></div></li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        {/* 8. Closing CTA: mirrors the hero audience */}
-        <section id="iletisim" className={`${s.wrap} ${s.closing}`}>
-          <ClosingCta t={t.segments}>
-            <p className={s.ctaContact}>
-              {t.closing.contact} <a href={`mailto:${CONTACT.EMAIL}`}>{CONTACT.EMAIL}</a>
-              {tel && <> · <a href={tel}>{CONTACT.PHONE_DISPLAY}</a></>}
-              {waReal && <> · <a href={waReal}>{t.footer.whatsapp}</a></>}
-            </p>
-          </ClosingCta>
-        </section>
+        <Faq title={t.faq.title} items={t.faq.items}>
+          <p className={s.lead}>{t.faq.more}</p>
+          <a href={mail} className={`${s.key} ${s.keyLight}`}>{t.faq.write}</a>
+        </Faq>
       </main>
 
-      {/* 9. Footer */}
       <footer className={s.footer}>
-        <div className={`${s.wrap} ${s.footerGrid}`}>
-          <div>
-            <Logo size={40} dark tagline={t.tagline} />
-            <p className={s.footerAbout}>{t.footer.about}</p>
-            <div className="w-fit"><LanguageSwitcher lang={lang} label={t.language} /></div>
-          </div>
-          <nav aria-label={t.footer.label}>
-            <p className={s.footerHead}>{t.footer.legal}</p>
-            <ul>
-              <li><Link href="/kvkk">{t.footer.kvkk}</Link></li>
-              <li><Link href="/kvkk#cerez">{t.footer.cookies}</Link></li>
-            </ul>
+        <div className={s.footGrid}>
+          <div><Logo size={32} /><p>{t.footer.about}</p><LanguageSwitcher lang={lang} label={t.language} /></div>
+          <nav aria-label={t.footer.service}>
+            <h3>{t.footer.service}</h3>
+            <a href="#ara">{t.what.items[0].cta}</a><a href="#ara">{t.what.items[1].cta}</a><a href="#pazar">{t.nav.market}</a><a href="#bot">{t.nav.helpers}</a>
           </nav>
-          <div>
-            <p className={s.footerHead}>{t.footer.contact}</p>
-            <ul>
-              <li><a href={`mailto:${CONTACT.EMAIL}`}>{CONTACT.EMAIL}</a></li>
-              {tel && <li><a href={tel}>{CONTACT.PHONE_DISPLAY}</a></li>}
-              {waReal && <li><a href={waReal}>{t.footer.whatsapp}</a></li>}
-              {known(CONTACT.ADDRESS) && <li>{CONTACT.ADDRESS}</li>}
-            </ul>
-          </div>
+          <nav aria-label={t.footer.join}>
+            <h3>{t.footer.join}</h3>
+            <Link href="/filo">{t.footer.fleets}</Link><a href="#katil">{t.footer.providers}</a><a href="#pazar">{t.footer.post}</a>
+          </nav>
+          <nav aria-label={t.footer.support}>
+            <h3>{t.footer.support}</h3>
+            <a href="#sorular">{t.faq.title}</a><a href={mail}>{t.footer.contact}</a>{tel && <a href={tel}>{CONTACT.PHONE_DISPLAY}</a>}<a href="#uygulama">{t.footer.app}</a>
+          </nav>
         </div>
-        <p className={`${s.wrap} ${s.footerLegal}`}>
-          © {new Date().getFullYear()} {known(CONTACT.LEGAL_NAME) ? CONTACT.LEGAL_NAME : "Usta Çağır"}
-          {known(CONTACT.MERSIS) && <> · MERSİS {CONTACT.MERSIS}</>}
-          {known(CONTACT.TAX) && <> · {CONTACT.TAX}</>}
-        </p>
+        <div className={s.legal}>
+          <p>© {new Date().getFullYear()} Usta Çağır</p>
+          <p><Link href="/kvkk">{t.footer.kvkk}</Link><Link href="/kvkk#cerez">{t.footer.cookies}</Link></p>
+        </div>
       </footer>
-
-      <StickyCta t={t.segments} label={t.sticky.label} />
-      {waReal && (
-        <a href={waReal} className={s.waFab} aria-label={t.wa.label}>
-          <WhatsAppIcon className="size-7" />
-        </a>
-      )}
     </div>
   );
 }

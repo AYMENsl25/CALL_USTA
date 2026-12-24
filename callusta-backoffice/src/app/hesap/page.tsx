@@ -12,7 +12,7 @@ import styles from "./hesap.module.css";
 export const metadata: Metadata = { title: "Hesap açın · Usta Çağır" };
 
 export default async function HesapPage({ searchParams }: {
-  searchParams: Promise<{ tur?: string | string[] }>;
+  searchParams: Promise<{ tur?: string | string[]; hizmet?: string | string[] }>;
 }) {
   if (isPublicDemoBuild()) {
     return (
@@ -30,7 +30,7 @@ export default async function HesapPage({ searchParams }: {
       </div>
     );
   }
-  const { tur } = await searchParams;
+  const { tur, hizmet } = await searchParams;
   const type = isAccountType(tur) ? tur : "filo";
   const dict = AUTH_DICT[await getLang()];
   const t = dict.hesap;
@@ -48,7 +48,7 @@ export default async function HesapPage({ searchParams }: {
         <p className="text-[13px] font-extrabold tracking-[0.16em] text-accent-dark uppercase">Adım 1 / 2</p>
         <h1 className="mt-2.5 text-[44px] leading-[1.02] font-black tracking-[-0.04em] sm:text-[52px]">Siz kimsiniz?</h1>
         <p className="mt-3 text-[17px] text-muted">Hesabınız buna göre açılır. Daha sonra değiştirebilirsiniz.</p>
-        <AccountForm key={type} initialType={type} signedIn={signedIn} pw={pw} />
+        <AccountForm key={type} initialType={type} initialService={typeof hizmet === "string" ? hizmet : ""} signedIn={signedIn} pw={pw} />
       </main>
     </div>
   );
