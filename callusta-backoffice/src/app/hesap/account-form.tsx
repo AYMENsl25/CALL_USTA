@@ -4,11 +4,11 @@ import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from 
 import Link from "next/link";
 import { PasswordField } from "@/components/PasswordField";
 import { submitAccount } from "./actions";
-import { accountTypes, vehicleTypes, type AccountType, type FieldName, type LeadState } from "./types";
+import { accountTypes, services, vehicleTypes, type AccountType, type FieldName, type LeadState } from "./types";
 
 type PwLabels = { label: string; hint: string; show: string; hide: string; signedInNote: string };
 
-export function AccountForm({ initialType, signedIn, pw }: { initialType: AccountType; signedIn: boolean; pw: PwLabels }) {
+export function AccountForm({ initialType, initialService, signedIn, pw }: { initialType: AccountType; initialService: string; signedIn: boolean; pw: PwLabels }) {
   const [type, setType] = useState(initialType);
   // Locked while a submission is in flight, so the type can't change under it.
   const [busy, setBusy] = useState(false);
@@ -43,16 +43,17 @@ export function AccountForm({ initialType, signedIn, pw }: { initialType: Accoun
           );
         })}
       </div>
-      <DetailsForm key={type} type={type} onBusy={setBusy} signedIn={signedIn} pw={pw} />
+      <DetailsForm key={type} type={type} initialService={initialService} onBusy={setBusy} signedIn={signedIn} pw={pw} />
     </>
   );
 }
 
-function DetailsForm({ type, onBusy, signedIn, pw }: { type: AccountType; onBusy: (busy: boolean) => void; signedIn: boolean; pw: PwLabels }) {
+function DetailsForm({ type, initialService, onBusy, signedIn, pw }: { type: AccountType; initialService: string; onBusy: (busy: boolean) => void; signedIn: boolean; pw: PwLabels }) {
   const current = accountTypes.find((item) => item.id === type)!;
   const [state, action, pending] = useActionState<LeadState, FormData>(submitAccount, { errors: {}, success: false });
   useEffect(() => onBusy(pending), [pending, onBusy]);
   const [values, setValues] = useState({ name: "", phone: "", company: "", extra: "", email: "" });
+  const [service, setService] = useState(initialService);
   const [consent, setConsent] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +112,20 @@ function DetailsForm({ type, onBusy, signedIn, pw }: { type: AccountType; onBusy
       className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-6 gap-y-[18px] rounded-[28px] border border-panel-line bg-white p-6 sm:p-8">
       <input type="hidden" name="type" value={type} />
       <p className="col-span-full text-[13px] font-extrabold tracking-[0.16em] text-accent-dark uppercase">Adım 2 / 2 · {current.label}</p>
+      {type === "usta" && (
+        <fieldset role="radiogroup" tabIndex={-1} aria-invalid={!!state.errors.service} aria-describedby={state.errors.service ? "service-error" : undefined} className="col-span-full min-w-0">
+          <legend className="text-[13px] font-semibold">Ne hizmet veriyorsunuz?</legend>
+          <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-2.5">
+            {services.map((x) => (
+              <label key={x.id} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[14px] border border-line px-3.5 text-[15px] font-semibold has-checked:border-ink has-checked:bg-panel">
+                <input type="radio" name="service" value={x.id} required checked={service === x.id} onChange={() => setService(x.id)} className="size-5 accent-accent-dark" />
+                {x.label}
+              </label>
+            ))}
+          </div>
+          {state.errors.service && <p id="service-error" className="mt-1.5 text-[13px] text-red-700">{state.errors.service}</p>}
+        </fieldset>
+      )}
       {field("name", "Ad soyad")}
       {field("phone", "Cep telefonu", "05XX XXX XX XX")}
       {current.company && field("company", current.companyLabel)}
