@@ -23,7 +23,7 @@ import s from "./home.module.css";
 
 export const metadata: Metadata = {
   title: "Usta Çağır · Aracınız için usta, çekici ve parça",
-  description: "Otomobil, kamyon ve tır için belgeli usta ve çekici. Önce fiyat aralığını, sonra kesin fiyatı siz onaylarsınız.",
+  description: "Otomobil, kamyon ve tır için belgeli usta ve çekici ağı kuruyoruz. Fiyatı hep siz onaylayacaksınız.",
 };
 
 const IMG = "/welcome/v2";

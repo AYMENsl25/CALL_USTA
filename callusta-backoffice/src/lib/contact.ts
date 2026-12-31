@@ -5,7 +5,9 @@ export const CONTACT = {
   /** E.164 without "+", e.g. "905321234567". Empty = WhatsApp/phone links hidden. */
   PHONE_E164: "",
   PHONE_DISPLAY: "0 (5XX) XXX XX XX",
-  EMAIL: "iletisim@ustacagir.com",
+  // Placeholder: we do not own this mailbox yet. Replace it before any deploy,
+  // or visitors' messages go to a stranger.
+  EMAIL: "callusta@gmail.com",
   LEGAL_NAME: "[Şirket ünvanı] A.Ş.",
   ADDRESS: "[Adres], Gebze / Kocaeli",
   MERSIS: "[MERSİS no]",

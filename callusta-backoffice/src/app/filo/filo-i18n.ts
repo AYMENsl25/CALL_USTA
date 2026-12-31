@@ -51,6 +51,7 @@ const tr = {
     title: "Sık sorulanlar",
     items: [
       { q: "Fiyatı kim belirler?", a: "Usta. Yola çıkmadan önce fiyat aralığı, araca baktıktan sonra kesin fiyat verir. İkisini de siz onaylarsınız. Çekici baştan kesin fiyat verir." },
+      { q: "Fiyatı reddedersek ne öderiz?", a: "Fiyat aralığını reddetmek her zaman ücretsiz. Usta geldikten sonra kesin fiyatı reddederseniz yalnız çıkış ücretini ödeyeceksiniz. Bu ücreti usta belirleyecek, siz de usta yola çıkmadan önce onaylayacaksınız. Bu adım panele yakında ekleniyor." },
       { q: "Parayı kime öderiz?", a: "Doğrudan ustaya ya da çekici firmasına. Usta Çağır şu an ödeme almaz." },
       { q: "Şoför onay beklemeden iş başlatabilir mi?", a: "Hayır. Filoya bağlı araçta fiyatı filo yetkilisi onaylar." },
       { q: "Araç takip sistemimizi bağlayabilir miyiz?", a: "Henüz değil. Hangi sistemi kullandığınızı yazarsanız sıraya alırız." },
@@ -108,6 +109,7 @@ const en: typeof tr = {
     title: "Common questions",
     items: [
       { q: "Who sets the price?", a: "The mechanic: a range before setting off, then a firm price after looking at the vehicle. You approve both. A tow gives a firm price from the start." },
+      { q: "What do we pay if we decline a price?", a: "Declining the price range is always free. If the mechanic has come and you decline the firm price, you will pay only the call-out fee. The mechanic will set that fee and you will approve it before they set off. This step is coming to the panel soon." },
       { q: "Who do we pay?", a: "The mechanic or tow company directly. Usta Çağır does not take payments at the moment." },
       { q: "Can a driver start a job without approval?", a: "No. For a vehicle in a fleet, the fleet manager approves the price." },
       { q: "Can we connect our tracking system?", a: "Not yet. Tell us which system you use and we will put it on the list." },

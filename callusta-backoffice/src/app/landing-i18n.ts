@@ -21,7 +21,7 @@ const tr = {
     phoneLabel: "Telefon menüsü",
     menu: "Menü",
     what: "Ne yapıyoruz",
-    how: "Nasıl çalışır",
+    how: "Nasıl çalışacak",
     market: "Yedek parça ve aksesuar",
     app: "Uygulama",
     helpers: "Yoldaş ve Usta Bot",
@@ -34,7 +34,7 @@ const tr = {
   hero: {
     vehicles: ["Otomobil", "Kamyon", "Tır"],
     h1: "Aracınız için usta, çekici ve parça. Tek yerde.",
-    lead: "Belgeli ustayı ve çekiciyi şimdi bulun. Yedek parça ve aksesuar pazarı yakında açılıyor.",
+    lead: "Belgeli usta ve çekici ağımızı kuruyoruz. Yedek parça ve aksesuar pazarı da yakında.",
     photoAlt: "Akşam otoyol kenarında kaputu açık gri otomobil, uyarı üçgeni ve arkada duran beyaz tır",
     nearby: "Gebze yakınında",
     nearbyNote: "Örnek sonuçlar",
@@ -82,11 +82,11 @@ const tr = {
   what: {
     eyebrow: "Ne yapıyoruz",
     title: "Araç sahibini, ihtiyacı olan herkesle buluşturuyoruz",
-    lead: "Otomobil, kamyon ya da tır: arıza, kaza veya bir parça. Usta ve çekici açık, pazar yakında.",
+    lead: "Otomobil, kamyon ya da tır: arıza, kaza veya bir parça. Usta ve çekici başvuruları açık, çağırma ve pazar yakında.",
     /** Order: usta, çekici, parça, aksesuar. */
     items: [
-      { t: "Usta", b: "Yolda ya da serviste. Belgeli usta gelir, önce fiyatı onaylarsınız.", cta: "Usta bul", alt: "Lifte kaldırılmış kırmızı otomobil ve arkada tır kabini olan servis" },
-      { t: "Çekici", b: "Araç yürümüyorsa en yakın çekici. Nereye götüreceğini siz seçin.", cta: "Çekici bul", alt: "Kasasında lacivert otomobil taşıyan beyaz çekici" },
+      { t: "Usta", b: "Yolda ya da serviste. Belgeli usta gelecek, önce fiyatı siz onaylayacaksınız.", cta: "Usta bul", alt: "Lifte kaldırılmış kırmızı otomobil ve arkada tır kabini olan servis" },
+      { t: "Çekici", b: "Araç yürümüyorsa en yakın çekici. Nereye götüreceğini siz seçeceksiniz.", cta: "Çekici bul", alt: "Kasasında lacivert otomobil taşıyan beyaz çekici" },
       { t: "Yedek parça", b: "Filtre, akü, lastik. Sürücüden ya da ustadan, bölgenizde.", cta: "Pazara göz atın", alt: "Tezgâhta yağ filtresi, hava filtresi, buji ve akü" },
       { t: "Aksesuar", b: "Paspas, kamera, jant, ampul. Siz de ilan verebileceksiniz.", cta: "Pazara göz atın", alt: "Paspas, araç kamerası, telefon tutucu, jant, LED ampul ve koltuk kılıfı" },
     ],
@@ -104,12 +104,12 @@ const tr = {
     videoSample: "Örnek veriler, yapay zekâ yanıtları kurgu",
   },
   how: {
-    title: "Nasıl çalışır",
+    title: "Nasıl çalışacak",
     steps: [
-      { t: "Arayın ya da çağırın", b: "Web'de usta veya çekici arayın. Yakında uygulamada tek tuş.", tag: "" },
-      { t: "Fiyatı görün", b: "Önce fiyat aralığı gelir. Reddetmek ücretsiz.", tag: "₺1.800–2.600" },
-      { t: "Yardım yolda", b: "Usta veya çekicinin geliş saatini haritada izleyin.", tag: "Yolda · ~15 dk" },
-      { t: "Son fiyat, sonra iş", b: "Usta bakar, kesin fiyatı söyler. Onaylarsanız başlar.", tag: "" },
+      { t: "Arayın ya da çağırın", b: "Web'de ya da uygulamada, tek tuşla. İkisi de yakında.", tag: "" },
+      { t: "Fiyatı görün", b: "Usta önce fiyat aralığını ve çıkış ücretini bildirecek. Reddetmek ücretsiz.", tag: "₺1.800–2.600" },
+      { t: "Yardım yolda", b: "Usta veya çekicinin geliş saatini haritada izleyeceksiniz.", tag: "Yolda · ~15 dk" },
+      { t: "Son fiyat, sonra iş", b: "Usta bakıp kesin fiyatı söyleyecek. Onaylamazsanız yalnız çıkış ücretini ödeyeceksiniz.", tag: "" },
     ],
   },
   bots: {
@@ -186,7 +186,7 @@ const tr = {
   join: {
     eyebrow: "Bize katılın",
     title: "Tamir mi, çekici mi, ikisi birden mi?",
-    lead: "Bölgenizdeki otomobil, kamyon ve tır sahiplerinden iş alın.",
+    lead: "Şimdi başvurun. Bölgenizde açıldığımızda otomobil, kamyon ve tır sahiplerinden iş alın.",
     question: "Ne hizmet veriyorsunuz?",
     /** Order: tamir, ikisi, çekici. */
     options: [
@@ -194,7 +194,7 @@ const tr = {
       { t: "Usta + çekici", b: "Tamir yapıyorum, çekicim de var.", cta: "Usta + çekici olarak başvur", alt: "Üstte bir tamirhane, altta boş kasalı turuncu çekici" },
       { t: "Çekici firması", b: "Yalnız araç çekiyorum.", cta: "Çekici olarak başvur", alt: "Kasasında lacivert otomobil taşıyan beyaz çekici" },
     ],
-    check: "Çalışmadan önce kimlik, vergi ve meslek belgeleriniz kontrol edilir.",
+    check: "İş almaya başlamadan önce kimlik, vergi ve meslek belgelerinizi isteyeceğiz.",
     sell: "Parça satmak için usta olmanız gerekmeyecek:",
     sellLink: "ilan vermek yakında herkese açık",
   },
@@ -202,8 +202,8 @@ const tr = {
     label: "Güvenceler",
     items: [
       { t: "Önce aralık, sonra kesin fiyat", b: "Onaylamadığınız hiçbir fiyat ödenmez." },
-      { t: "Belgeleri kontrol edilmiş ustalar", b: "Kimlik, vergi ve meslek belgesi işten önce bakılır." },
-      { t: "Her iş kayıtlı", b: "Fiyat, onay ve fiş aracınıza bağlı saklanır." },
+      { t: "Önce belge kontrolü", b: "Ustalar iş almadan önce kimlik, vergi ve meslek belgelerine bakacağız." },
+      { t: "Her iş kayıtlı", b: "Fiyat ve onay iş kaydında saklanır." },
     ],
   },
   faq: {
@@ -212,8 +212,8 @@ const tr = {
     write: "Bize yazın",
     items: [
       { q: "Şu an web'den usta ya da çekici çağırabilir miyim?", a: "Henüz değil. Bize yazarsanız bölgenizde uygun biri var mı birlikte bakarız. İsterseniz açıldığında haber veririz." },
-      { q: "Fiyatı ne zaman öğrenirim?", a: "Usta yola çıkmadan önce fiyat aralığı verir, araca baktıktan sonra kesin fiyatı söyler. İkisini de siz onaylarsınız. Çekici baştan kesin fiyat verir." },
-      { q: "Fiyatı beğenmezsem ne olur?", a: "Fiyat aralığını reddetmek ücretsizdir. Kesin fiyatı onaylamadan tamir başlamaz." },
+      { q: "Fiyatı ne zaman öğrenirim?", a: "Usta yola çıkmadan önce fiyat aralığını ve çıkış ücretini bildirecek, araca baktıktan sonra kesin fiyatı söyleyecek. Hepsini siz onaylayacaksınız. Çekici baştan kesin fiyat verecek." },
+      { q: "Fiyatı beğenmezsem ne olur?", a: "Fiyat aralığını reddetmek her zaman ücretsiz. Usta geldikten sonra kesin fiyatı reddederseniz yalnız çıkış ücretini ödeyeceksiniz. Bu ücreti usta belirleyecek, siz de usta yola çıkmadan önce onaylayacaksınız. Onaylamadığınız tamir başlamaz." },
       { q: "Parayı kime öderim?", a: "Doğrudan ustaya ya da çekici firmasına. Usta Çağır şu an ödeme almaz." },
       { q: "Hangi bölgelerdesiniz?", a: "Tuzla, Gebze, Dilovası ve İzmit ile başlıyoruz. Yeni bölgeler sırayla açılacak." },
       { q: "Usta ya da çekiciyim, nasıl katılırım?", a: "“Bize katılın” bölümünden verdiğiniz hizmeti seçip başvurun. Belgeleriniz için sizi arayacağız." },
@@ -245,7 +245,7 @@ const en: typeof tr = {
     phoneLabel: "Phone menu",
     menu: "Menu",
     what: "What we do",
-    how: "How it works",
+    how: "How it will work",
     market: "Parts and accessories",
     app: "App",
     helpers: "Yoldaş and Usta Bot",
@@ -258,7 +258,7 @@ const en: typeof tr = {
   hero: {
     vehicles: ["Car", "Truck", "Lorry"],
     h1: "A mechanic, a tow or a part for your vehicle. In one place.",
-    lead: "Find a certified mechanic or a tow truck now. The parts and accessories market opens soon.",
+    lead: "We are building a network of certified mechanics and tow trucks. The parts and accessories market is coming soon too.",
     photoAlt: "A grey car with its bonnet open beside the motorway at dusk, a warning triangle and a white lorry behind it",
     nearby: "Near Gebze",
     nearbyNote: "Sample results",
@@ -303,10 +303,10 @@ const en: typeof tr = {
   what: {
     eyebrow: "What we do",
     title: "We connect vehicle owners with the help they need",
-    lead: "Car, truck or lorry: a breakdown, an accident or a part. Mechanics and tows are open, the market is coming soon.",
+    lead: "Car, truck or lorry: a breakdown, an accident or a part. Mechanics and tow firms can apply now; requests and the market are coming soon.",
     items: [
-      { t: "Mechanic", b: "At the roadside or in the workshop. A certified mechanic comes; you approve the price first.", cta: "Find a mechanic", alt: "A red car on a lift in a workshop with a lorry cab behind it" },
-      { t: "Tow truck", b: "The nearest tow when the vehicle won't move. You choose where it goes.", cta: "Find a tow", alt: "A white tow truck carrying a dark blue car" },
+      { t: "Mechanic", b: "At the roadside or in the workshop. A certified mechanic will come, and you will approve the price first.", cta: "Find a mechanic", alt: "A red car on a lift in a workshop with a lorry cab behind it" },
+      { t: "Tow truck", b: "The nearest tow when the vehicle won't move. You will choose where it goes.", cta: "Find a tow", alt: "A white tow truck carrying a dark blue car" },
       { t: "Spare parts", b: "Filters, batteries, tyres. From drivers or mechanics in your area.", cta: "Look at the market", alt: "An oil filter, air filter, spark plugs and a battery on a workbench" },
       { t: "Accessories", b: "Mats, cameras, wheels, bulbs. You'll be able to list yours too.", cta: "Look at the market", alt: "Mats, a dash camera, a phone holder, a wheel, LED bulbs and a seat cover" },
     ],
@@ -324,12 +324,12 @@ const en: typeof tr = {
     videoSample: "Sample data, AI answers are scripted",
   },
   how: {
-    title: "How it works",
+    title: "How it will work",
     steps: [
-      { t: "Search or call", b: "Search for a mechanic or a tow on the web. Soon, one button in the app.", tag: "" },
-      { t: "See the price", b: "A price range comes first. Declining it is free.", tag: "₺1,800–2,600" },
-      { t: "Help on the way", b: "Follow the arrival of the mechanic or tow on the map.", tag: "On the way · ~15 min" },
-      { t: "Final price, then work", b: "The mechanic looks and gives a firm price. Work starts if you approve.", tag: "" },
+      { t: "Search or call", b: "On the web or in the app, with one button. Both are coming soon.", tag: "" },
+      { t: "See the price", b: "The mechanic will first send a price range and a call-out fee. Declining is free.", tag: "₺1,800–2,600" },
+      { t: "Help on the way", b: "You will follow the arrival of the mechanic or tow on the map.", tag: "On the way · ~15 min" },
+      { t: "Final price, then work", b: "The mechanic will look and give a firm price. If you decline, you will pay only the call-out fee.", tag: "" },
     ],
   },
   bots: {
@@ -404,14 +404,14 @@ const en: typeof tr = {
   join: {
     eyebrow: "Join us",
     title: "Repairs, towing, or both?",
-    lead: "Get jobs from car, truck and lorry owners in your area.",
+    lead: "Apply now. Get jobs from car, truck and lorry owners when we open in your area.",
     question: "What service do you offer?",
     options: [
       { t: "Mechanic", b: "I do repairs. I have no tow truck.", cta: "Apply as a mechanic", alt: "A repair shop with its shutter open and a dark blue car in front, bonnet up" },
       { t: "Mechanic + tow truck", b: "I do repairs and I have a tow truck too.", cta: "Apply as mechanic + tow", alt: "A repair shop above, an empty orange tow truck below" },
       { t: "Tow company", b: "I only tow vehicles.", cta: "Apply as a tow company", alt: "A white tow truck carrying a dark blue car" },
     ],
-    check: "Your ID, tax and trade papers are checked before you work.",
+    check: "We will ask for your ID, tax and trade papers before you take jobs.",
     sell: "You won't need to be a mechanic to sell parts:",
     sellLink: "listing will soon be open to everyone",
   },
@@ -419,8 +419,8 @@ const en: typeof tr = {
     label: "What you can rely on",
     items: [
       { t: "A range first, then a firm price", b: "You never pay a price you didn't approve." },
-      { t: "Mechanics with checked papers", b: "ID, tax and trade papers are looked at before the job." },
-      { t: "Every job on record", b: "Price, approval and receipt stay linked to your vehicle." },
+      { t: "Papers checked first", b: "We will look at ID, tax and trade papers before a mechanic takes jobs." },
+      { t: "Every job on record", b: "The price and your approval stay in the job record." },
     ],
   },
   faq: {
@@ -429,8 +429,8 @@ const en: typeof tr = {
     write: "Write to us",
     items: [
       { q: "Can I call a mechanic or a tow from the web now?", a: "Not yet. Write to us and we will check together if someone suitable is in your area. We can also tell you when it opens." },
-      { q: "When do I learn the price?", a: "The mechanic gives a price range before setting off and a firm price after looking at the vehicle. You approve both. A tow gives a firm price from the start." },
-      { q: "What if I don't like the price?", a: "Declining the range is free. No repair starts until you approve the firm price." },
+      { q: "When do I learn the price?", a: "The mechanic will send a price range and a call-out fee before setting off, and a firm price after looking at the vehicle. You will approve each of them. A tow will give a firm price from the start." },
+      { q: "What if I don't like the price?", a: "Declining the price range is always free. If the mechanic has come and you decline the firm price, you will pay only the call-out fee. The mechanic will set that fee and you will approve it before they set off. No repair starts without your approval." },
       { q: "Who do I pay?", a: "The mechanic or tow company directly. Usta Çağır does not take payments at the moment." },
       { q: "Where do you work?", a: "We are starting with Tuzla, Gebze, Dilovası and İzmit. New areas will open one by one." },
       { q: "I'm a mechanic or a tow company. How do I join?", a: "Choose the service you offer under “Join us” and apply. We will call you about your papers." },
