@@ -85,8 +85,6 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000/login. Without Supabase settings it runs in demo mode; sign in with `marmara@demo.callusta` / `demo1234`.
-
 **Mobile app**
 
 ```bash
