@@ -6,7 +6,7 @@ import { getLang } from "../get-lang";
 import { getProfile } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
 import { isPublicDemoBuild, isSupabaseConfigured, siteUrl } from "@/lib/supabase/config";
-import { isAccountType, vehicleTypes, type FieldName, type LeadState } from "./types";
+import { isAccountType, services, vehicleTypes, type FieldName, type LeadState } from "./types";
 import { MAX_FLEET_CSV_BYTES, parseFleetTruckCsv } from "@/lib/data/fleet-csv";
 
 export async function submitAccount(_previous: LeadState, data: FormData): Promise<LeadState> {
@@ -28,6 +28,14 @@ export async function submitAccount(_previous: LeadState, data: FormData): Promi
   if (type === "bireysel" && values.extra && !(vehicleTypes as readonly string[]).includes(values.extra)) errors.extra = t.vehicle;
   if (type === "esnaf" && values.extra && !/^(10|[1-9])$/.test(values.extra)) errors.extra = t.shopCount;
   if (type === "filo" && (!/^[1-9]\d{0,2}$/.test(values.extra) || Number(values.extra) > 500)) errors.extra = t.fleetCount;
+  if (type === "usta") {
+    const service = services.find((x) => x.id === data.get("service"));
+    if (!service) errors.service = t.service;
+    else {
+      values.extra = [service.label, values.extra].filter(Boolean).join(" · ");
+      if (values.extra.length > 120) errors.extra = t.tooLong; // database limit
+    }
+  }
   // Signed-in state comes from the server session, never the form.
   const account = type === "filo" ? await getProfile() : null;
   if (account) values.email = account.email ?? "";

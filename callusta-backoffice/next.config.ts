@@ -14,6 +14,7 @@ const csp = [
   "img-src 'self' data: blob: https://tiles.openfreemap.org",
   "font-src 'self' data:",
   `connect-src 'self' https://tiles.openfreemap.org https://*.supabase.co wss://*.supabase.co${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  "frame-src https://www.youtube-nocookie.com",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "object-src 'none'",
