@@ -6,6 +6,7 @@ assert.ok(isPublicPath("/api/push"), "push webhook must not be redirected to /lo
 assert.ok(isPublicPath("/api/agents/chat"));
 assert.ok(isPublicPath("/"));
 assert.ok(isPublicPath("/fleet-trucks-template.csv"), "signed-out applicants download the CSV template");
+assert.ok(isPublicPath("/filo"), "public fleet page, not the /fleet panel");
 assert.ok(!isPublicPath("/fleet"));
 assert.ok(!isPublicPath("/api/pushx"), "prefix match is path-segment aware");
 assert.ok(!isPublicPath("/dashboard"));

@@ -5,10 +5,17 @@ export const accountTypes = [
       { id: 'usta', label: 'Usta & Çekici', badge: 'Kayıtlar açık', desc: 'Mobil usta, sanayi servisi ya da çekici firması.', company: true, companyLabel: 'Dükkan / firma adı', extraLabel: 'Uzmanlık', extraHint: 'Örn. elektrik, fren, ağır çekici', cta: 'Usta başvurusu yap', note: 'Kimlik ve ustalık belgesi doğrulaması sonrası iş almaya başlarsınız.', noteColor: '#157347' }
     ] as const;
 
+/** What an usta applicant offers; the same three answers as the app. Stored in front of `extra`. */
+export const services = [
+  { id: 'tamir', label: 'Sadece tamir' },
+  { id: 'ikisi', label: 'Tamir + çekici' },
+  { id: 'cekici', label: 'Sadece çekici' },
+] as const;
+
 export type AccountType = (typeof accountTypes)[number]['id'];
 export type FieldName = 'name' | 'phone' | 'company' | 'extra' | 'email';
 export type LeadState = {
-  errors: Partial<Record<FieldName | 'password' | 'fleetCsv' | 'kvkk' | 'type', string>>;
+  errors: Partial<Record<FieldName | 'password' | 'fleetCsv' | 'kvkk' | 'type' | 'service', string>>;
   success: boolean;
   message?: string;
 };
