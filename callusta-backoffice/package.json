@@ -44,5 +44,8 @@
     "vite-css-modules": "^1.16.1",
     "wrangler": "^4.175.0"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "ws": "^8.23.4"
+  }
 }
