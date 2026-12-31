@@ -112,6 +112,16 @@ const tr = {
       { t: "Son fiyat, sonra iş", b: "Usta bakıp kesin fiyatı söyleyecek. Onaylamazsanız yalnız çıkış ücretini ödeyeceksiniz.", tag: "" },
     ],
   },
+  fee: {
+    title: "Ne zaman ne ödeyeceksiniz?",
+    lead: "Çıkış ücreti, ustanın yanınıza gelmesinin karşılığı. Tutarını usta belirleyecek, siz de usta yola çıkmadan önce onaylayacaksınız.",
+    /** Order: range declined, firm price declined, repair accepted. */
+    items: [
+      { t: "Fiyat aralığını reddederseniz", price: "Ücretsiz", b: "Usta yola çıkmaz, hiçbir şey ödemezsiniz." },
+      { t: "Usta geldi, kesin fiyatı reddederseniz", price: "Yalnız çıkış ücreti", b: "Yola çıkmadan önce onayladığınız tutar. Tamir başlamaz." },
+      { t: "Tamiri kabul ederseniz", price: "Yalnız kesin fiyat", b: "Çıkış ücreti bu fiyatın içinde, ayrı bir satırda görünecek. Üstüne eklenmeyecek." },
+    ],
+  },
   bots: {
     badge: "Yakında uygulamada",
     title: "İki yardımcı. Biri sürücünün, biri ustanın yanında.",
@@ -214,6 +224,7 @@ const tr = {
       { q: "Şu an web'den usta ya da çekici çağırabilir miyim?", a: "Henüz değil. Bize yazarsanız bölgenizde uygun biri var mı birlikte bakarız. İsterseniz açıldığında haber veririz." },
       { q: "Fiyatı ne zaman öğrenirim?", a: "Usta yola çıkmadan önce fiyat aralığını ve çıkış ücretini bildirecek, araca baktıktan sonra kesin fiyatı söyleyecek. Hepsini siz onaylayacaksınız. Çekici baştan kesin fiyat verecek." },
       { q: "Fiyatı beğenmezsem ne olur?", a: "Fiyat aralığını reddetmek her zaman ücretsiz. Usta geldikten sonra kesin fiyatı reddederseniz yalnız çıkış ücretini ödeyeceksiniz. Bu ücreti usta belirleyecek, siz de usta yola çıkmadan önce onaylayacaksınız. Onaylamadığınız tamir başlamaz." },
+      { q: "Tamiri kabul edersem çıkış ücretini de öder miyim?", a: "Ayrıca ödemeyeceksiniz. Çıkış ücreti kesin fiyatın içinde olacak ve ayrı bir satırda gösterilecek." },
       { q: "Parayı kime öderim?", a: "Doğrudan ustaya ya da çekici firmasına. Usta Çağır şu an ödeme almaz." },
       { q: "Hangi bölgelerdesiniz?", a: "Tuzla, Gebze, Dilovası ve İzmit ile başlıyoruz. Yeni bölgeler sırayla açılacak." },
       { q: "Usta ya da çekiciyim, nasıl katılırım?", a: "“Bize katılın” bölümünden verdiğiniz hizmeti seçip başvurun. Belgeleriniz için sizi arayacağız." },
@@ -332,6 +343,15 @@ const en: typeof tr = {
       { t: "Final price, then work", b: "The mechanic will look and give a firm price. If you decline, you will pay only the call-out fee.", tag: "" },
     ],
   },
+  fee: {
+    title: "What will you pay, and when?",
+    lead: "The call-out fee covers the mechanic's trip to you. The mechanic will set the amount and you will approve it before they set off.",
+    items: [
+      { t: "You decline the price range", price: "Free", b: "The mechanic does not set off and you pay nothing." },
+      { t: "The mechanic came, you decline the firm price", price: "Only the call-out fee", b: "The amount you approved before they set off. No repair starts." },
+      { t: "You accept the repair", price: "Only the firm price", b: "The call-out fee will be inside this price, on its own line. It will not be added on top." },
+    ],
+  },
   bots: {
     badge: "Soon in the app",
     title: "Two helpers. One beside the driver, one beside the mechanic.",
@@ -431,6 +451,7 @@ const en: typeof tr = {
       { q: "Can I call a mechanic or a tow from the web now?", a: "Not yet. Write to us and we will check together if someone suitable is in your area. We can also tell you when it opens." },
       { q: "When do I learn the price?", a: "The mechanic will send a price range and a call-out fee before setting off, and a firm price after looking at the vehicle. You will approve each of them. A tow will give a firm price from the start." },
       { q: "What if I don't like the price?", a: "Declining the price range is always free. If the mechanic has come and you decline the firm price, you will pay only the call-out fee. The mechanic will set that fee and you will approve it before they set off. No repair starts without your approval." },
+      { q: "If I accept the repair, do I pay the call-out fee too?", a: "Not on top. The call-out fee will be inside the firm price and shown on its own line." },
       { q: "Who do I pay?", a: "The mechanic or tow company directly. Usta Çağır does not take payments at the moment." },
       { q: "Where do you work?", a: "We are starting with Tuzla, Gebze, Dilovası and İzmit. New areas will open one by one." },
       { q: "I'm a mechanic or a tow company. How do I join?", a: "Choose the service you offer under “Join us” and apply. We will call you about your papers." },

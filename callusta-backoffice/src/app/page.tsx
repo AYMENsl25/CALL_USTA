@@ -251,6 +251,16 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           </div>
         </section>
 
+        <section id="ucret" className={s.section} aria-labelledby="ucret-h">
+          <div className={s.howHead}><h2 id="ucret-h">{t.fee.title}</h2><small>{t.soon}</small></div>
+          <p className={s.lead}>{t.fee.lead}</p>
+          <ul className={`${s.trust} ${s.fees}`}>
+            {t.fee.items.map((it, i) => (
+              <li key={it.t} data-rise><span className={s.tile} data-ok={!i || undefined}><Icon name={(["close", "tow", "check"] as const)[i]} size={22} /></span><div><h3>{it.t}</h3><strong>{it.price}</strong><p>{it.b}</p></div></li>
+            ))}
+          </ul>
+        </section>
+
         <section id="bot" className={s.edge} aria-labelledby="bot-h">
           <div className={`${s.band} ${s.bots}`}>
             <div aria-hidden className={s.cab}><Image src={`${IMG}/kabin.webp`} alt="" fill sizes="(min-width: 1440px) 1376px, 100vw" /></div>

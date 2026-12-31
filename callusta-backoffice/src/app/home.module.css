@@ -357,6 +357,9 @@
 .trustWrap { padding-top: 32px; padding-bottom: 56px; }
 .trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .trust li { display: flex; gap: 16px; padding: 22px; border: 1px solid var(--rule); border-radius: 20px; background: #fff; box-shadow: 0 3px 0 var(--rule); font-size: 17px; }
+.fees { margin-top: 28px; }
+.page .fees h3 { font-size: 16px; line-height: 1.35; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+.fees strong { display: block; margin-top: 6px; font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
 .trust p { margin-top: 4px; font-size: 15px; color: var(--soft); }
 .faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px 56px; }
 .faq details { border-bottom: 1px solid var(--rule); }
