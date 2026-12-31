@@ -39,6 +39,9 @@ type FleetApplication = {
   account_request_trucks: RequestTruck[];
 };
 
+/** Usta, tow and waiting-list sign-ups. Read only: nothing here gives access to jobs. */
+type Lead = { id: string; type: "usta" | "esnaf" | "bireysel"; name: string; phone: string; company: string; extra: string; created_at: string };
+
 export default async function ApplicationsPage({ searchParams }: {
   searchParams: Promise<{ result?: string }>;
 }) {
@@ -47,6 +50,7 @@ export default async function ApplicationsPage({ searchParams }: {
   const { result } = await searchParams;
   let fleets: FleetRow[] = [];
   let applications: FleetApplication[] = [];
+  let leads: Lead[] = [];
   const phones = new Map<string, string>();
   let unavailable = !isSupabaseConfigured();
 
@@ -63,6 +67,20 @@ export default async function ApplicationsPage({ searchParams }: {
       unavailable = true;
     } else {
       applications = (requestData ?? []) as unknown as FleetApplication[];
+    }
+
+    // ponytail: newest 500 only; add paging when the list gets near that.
+    const { data: leadData, error: leadError } = await supabase
+      .from("account_requests")
+      .select("id,type,name,phone,company,extra,created_at")
+      .in("type", ["usta", "esnaf", "bireysel"])
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (leadError) {
+      console.error("provider application list failed", leadError.code);
+      unavailable = true;
+    } else {
+      leads = (leadData ?? []) as Lead[];
     }
 
     const { data, error } = await supabase
@@ -111,18 +129,36 @@ export default async function ApplicationsPage({ searchParams }: {
         "application-approved": "Fleet application approved.",
       };
 
+  const date = new Intl.DateTimeFormat(tr ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
+  const leadGroups = [
+    {
+      id: "usta", rows: leads.filter((lead) => lead.type === "usta"),
+      title: tr ? "Usta ve çekici başvuruları" : "Mechanic and tow applications",
+      note: tr ? "Belgeleri için arayın. Bu liste yalnız okunur: burada görünmek iş alma yetkisi vermez." : "Call them about their papers. This list is read only: being on it gives no access to jobs.",
+      empty: tr ? "Henüz usta ya da çekici başvurusu yok." : "No mechanic or tow applications yet.",
+      extra: tr ? "Hizmet / uzmanlık" : "Service / speciality",
+    },
+    {
+      id: "bekleme", rows: leads.filter((lead) => lead.type !== "usta"),
+      title: tr ? "Bekleme listesi" : "Waiting list",
+      note: tr ? "Bölgelerinde açıldığımızda haber bekleyen bireysel ve esnaf kayıtları." : "Individuals and small businesses waiting to hear when we open in their area.",
+      empty: tr ? "Bekleme listesi boş." : "The waiting list is empty.",
+      extra: tr ? "Araç" : "Vehicle",
+    },
+  ];
+
   return (
     <section>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold tracking-[0.16em] text-accent-dark uppercase">{tr ? "Yönetim" : "Administration"}</p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight">{tr ? "Filo başvuruları" : "Fleet applications"}</h1>
+          <h1 className="mt-1 text-3xl font-black tracking-tight">{tr ? "Başvurular" : "Applications"}</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
             {tr ? "Bekleyen filoları inceleyin. Onaylanan hesaplar paneli kullanabilir; iş talebi oluşturma onaydan sonra açılır." : "Review pending fleets. Approved accounts can use the panel; job requests are enabled after approval."}
           </p>
         </div>
         <span className="rounded-full bg-accent/10 px-3 py-1.5 text-sm font-bold text-accent-dark">
-          {fleets.length + applications.length} {tr ? "bekliyor" : "pending"}
+          {fleets.length + applications.length} {tr ? "filo bekliyor" : "fleets pending"}
         </span>
       </div>
 
@@ -135,7 +171,7 @@ export default async function ApplicationsPage({ searchParams }: {
         </div>
       ) : fleets.length === 0 && applications.length === 0 ? (
         <div className="rounded-2xl border border-panel-line bg-white p-8 text-center">
-          <h2 className="text-lg font-bold">{tr ? "Bekleyen başvuru yok" : "No pending applications"}</h2>
+          <h2 className="text-lg font-bold">{tr ? "Bekleyen filo başvurusu yok" : "No pending fleet applications"}</h2>
           <p className="mt-1 text-sm text-muted">{tr ? "Yeni filo başvuruları burada görünür." : "New fleet applications will appear here."}</p>
         </div>
       ) : (
@@ -236,6 +272,34 @@ export default async function ApplicationsPage({ searchParams }: {
         )}
         </div>
       )}
+      {!unavailable && leadGroups.map((group) => (
+        <section key={group.id} aria-labelledby={`${group.id}-h`} className="mt-10">
+          <h2 id={`${group.id}-h`} className="text-xl font-extrabold">{group.title} <span className="font-semibold text-muted">({group.rows.length})</span></h2>
+          <p className="mt-1 text-sm text-muted">{group.note}</p>
+          {group.rows.length === 0 ? (
+            <p className="mt-4 rounded-2xl border border-panel-line bg-white p-6 text-sm text-muted">{group.empty}</p>
+          ) : (
+            <div className="mt-4 overflow-x-auto rounded-2xl border border-panel-line bg-white" role="region" aria-labelledby={`${group.id}-h`} tabIndex={0}>
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-panel text-xs uppercase tracking-wide text-muted">
+                  <tr>{[tr ? "Ad soyad" : "Name", tr ? "İşletme" : "Business", group.extra, tr ? "Telefon" : "Phone", tr ? "Başvuru tarihi" : "Applied"].map((label) => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-panel-line">
+                  {group.rows.map((lead) => (
+                    <tr key={lead.id}>
+                      <td className="px-4 py-3 font-semibold">{lead.name}</td>
+                      <td className="px-4 py-3">{lead.company || "—"}</td>
+                      <td className="px-4 py-3">{lead.type === "esnaf" && lead.extra ? `${lead.extra} ${tr ? "araç" : "vehicles"}` : lead.extra || "—"}</td>
+                      <td className="px-4 py-3"><a className="inline-flex min-h-11 items-center font-semibold text-accent-dark underline" href={`tel:+90${lead.phone.slice(-10)}`}>{lead.phone}</a></td>
+                      <td className="px-4 py-3 whitespace-nowrap text-muted">{date.format(new Date(lead.created_at))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
     </section>
   );
 }

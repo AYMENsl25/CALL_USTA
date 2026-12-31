@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       />
       <nav aria-label={lang === "tr" ? "Yönetim sayfaları" : "Admin pages"} className="border-b border-panel-line bg-white">
         <div className="mx-auto flex max-w-7xl gap-5 px-4 sm:px-6">
-          <Link className="py-3 text-sm font-semibold text-muted hover:text-ink" href="/admin/applications">{lang === "tr" ? "Filo başvuruları" : "Fleet applications"}</Link>
+          <Link className="py-3 text-sm font-semibold text-muted hover:text-ink" href="/admin/applications">{lang === "tr" ? "Başvurular" : "Applications"}</Link>
           {profile.role === "admin" && <Link className="py-3 text-sm font-semibold text-muted hover:text-ink" href="/admin/users">{lang === "tr" ? "Kullanıcılar" : "Users"}</Link>}
         </div>
       </nav>
